@@ -1,0 +1,5 @@
+{
+  "roles": {"h1": {"bold": true, "size_pt": 15}},
+  "required": ["h1", "body"],
+  "note": "演示新版本规则，仅用作示例"
+}

@@ -1,0 +1,67 @@
+# 安装和升级 · v0.1.0-beta.1
+
+[English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
+
+## 先选安装方式
+
+| 想做什么 | 需要什么 |
+| --- | --- |
+| 跑完整示例、填表、测试、检查现有 PDF | Python 3.11 或更高版本和 `requirements-full.txt`。首次安装需要能访问软件包源或有匹配的离线依赖 |
+| 只检查、学习或套用已有 DOCX 结构规则 | 在下面的命令中改用 `requirements.txt`，只装 lxml。若要生成示例，再补装完整依赖 |
+| 生成真实 Word 校样或转换旧 DOC | Windows、桌面 Word、可用的 PowerShell 和可信输入。PDF 检查还需要完整依赖 |
+| 导入数学公式 | 本机合法安装的 Office 转换样式表。LaTeX 输入还需单独安装 latex2mathml，详见[公式输入](references/mathinput.md) |
+
+## Windows PowerShell
+
+1. 将收到的 `word-format-skill-v0.1.0-beta.1.zip` 和 `SHA256SUMS.txt` 放入一个新文件夹，在该文件夹打开 PowerShell。确认来源可信。校验值可识别传输损坏，不能单独证明发送者身份。
+2. 先运行 `py -3.11 --version`。已装 Python 3.12 可以把下方的 `py -3.11` 换成 `py -3.12`。没有 py 启动器时先用 `python --version` 确认版本，再用 `python`。
+3. 按顺序执行，每步成功后再继续。如果已有源码目录，直接在含 `SKILL.md` 的目录从创建虚拟环境那行开始。
+
+~~~powershell
+$zip = ".\word-format-skill-v0.1.0-beta.1.zip"
+$expected = ((Get-Content -LiteralPath .\SHA256SUMS.txt -TotalCount 1) -split '\s+')[0]
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw "ZIP checksum mismatch" }
+if (Test-Path -LiteralPath .\word-format-skill) { throw "Choose an empty folder" }
+Expand-Archive -LiteralPath $zip -DestinationPath .
+Set-Location -LiteralPath .\word-format-skill
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-full.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe scripts/main.py --version
+~~~
+
+最后应看到 `No broken requirements found.` 和 `0.1.0-beta.1`。不需要激活虚拟环境，也不需要修改系统执行策略。接着运行[中文合成示例](README.md)。初检有 11 处预设差异，处理后应显示“范围内通过”。只装核心依赖时可先用 `.\.venv\Scripts\python.exe scripts/main.py --help` 检查入口。
+
+## macOS 和 Linux
+
+以下是命令行结构处理的参考步骤，本轮未在这两个平台上实测。先在仅存放本版 ZIP 和校验文件的新目录中核对摘要。macOS 可运行 `shasum -a 256 -c SHA256SUMS.txt`，Linux 可运行 `sha256sum -c SHA256SUMS.txt`。校验通过且 Python 至少为 3.11 再继续。
+
+~~~sh
+python3 --version
+python3 -m zipfile -e word-format-skill-v0.1.0-beta.1.zip .
+cd word-format-skill
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-full.txt
+.venv/bin/python -m pip check
+.venv/bin/python scripts/main.py --version
+~~~
+
+使用说明里每条 Windows 命令开头的解释器路径换成 `.venv/bin/python`。Word 桌面自动化仅在 Windows 提供。
+
+## 在 Codex 中使用，可选
+
+先在上面独立安装的目录中跑通示例。仅需命令行可跳过此节。
+
+1. 参考 [OpenAI 技能说明](https://learn.chatgpt.com/docs/build-skills)，选择一个位置。仅在某项目使用可选项目下的 `.agents/skills/`，跨项目使用可选个人目录 `$HOME/.agents/skills/`。检查是否已有同名技能，避免两个版本同时被选中。
+2. 从原 ZIP 另解压一份干净目录，使相对路径正好是 `word-format-skill/SKILL.md`。请勿复制刚才运行示例的目录，其中可能已有环境、日志和文稿。
+3. 在 Codex CLI 中用 `/skills` 检查，或输入 `$word-format-skill` 选择。如果未出现，检查目录嵌套后重启客户端。识别技能与安装 Python 依赖是两步。若默认解释器缺少依赖，请在请求中指定上面虚拟环境内 Python 的绝对路径。
+4. 先用合成稿试一次。示例请求如下。
+
+> 使用 $word-format-skill，只检查我提供的示例稿，按提供的模板建一个新版本。先报告命令行工具版本，再列出不符合项和需要人工判断的地方。输出放在项目的新目录，不改原件，不启动 Word。
+
+## 升级与回退
+
+- 在新目录解压、创建新环境，先运行 `--version` 和合成示例。保留旧目录、模板库、计划和输入。用模板库副本进行第一次只读检查，确认新旧结果差异。
+- 使用 Codex 时先备份现有技能并移出扫描位置，再放入新技能目录。若要回退，恢复旧目录并重新选择其解释器。不要把两个版本的文件混合覆盖。
+- 结构变更后的段号和表号可能变化，旧计划只作参考。重新检查映射后再写入。卸载时先确认私有稿件、输出和模板库另有保存，再移走对应技能目录和专用环境。
+- 遇到安装失败请参见[排查表](KNOWN_ISSUES.md)和[反馈步骤](FEEDBACK.md)。

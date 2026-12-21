@@ -1,0 +1,2 @@
+# Keep the reviewed file bytes stable across Git checkout settings.
+* -text

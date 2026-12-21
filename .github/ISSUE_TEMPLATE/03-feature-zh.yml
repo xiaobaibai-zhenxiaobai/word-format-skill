@@ -1,0 +1,50 @@
+name: "功能建议（中文）"
+description: "提出可验证的改进建议，例如地区编号习惯或报告语言。"
+title: "[建议] "
+body:
+  - type: markdown
+    attributes:
+      value: "这是公开表单。先看 KNOWN_ISSUES.md，使用新建的虚构示例。不要附上真实文档、模板、报告、日志、截图、账号、个人路径或令牌。涉及隐私泄露或安全漏洞时，请勿在这里提交细节。暂停受影响的操作，保留本地证据，请查看 SECURITY.md 的私密报告说明，入口不可用时不要公开提交。"
+  - type: dropdown
+    id: area
+    attributes:
+      label: "涉及的功能"
+      description: "请选择最先出现问题或最希望改进的环节。"
+      options:
+        - "安装或升级"
+        - "模板学习、样式继承或冲突"
+        - "局部修改、混合格式或内容完整性"
+        - "原生专项或多项联动"
+        - "表单或公式转换"
+        - "Word 校样、中断恢复或 PDF 检查"
+        - "报告、语言或编号习惯"
+        - "文档或其他"
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: "使用场景"
+      description: "说明当前流程、使用语言和遇到的限制。"
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: "虚构示例和期望效果"
+      description: "给出简短的输入和目标结果，注明应保留的内容或格式。"
+      placeholder: "例如，将“Table 7”保留为全文连续编号，同时只检查交叉引用。"
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: "如何验证（可选）"
+      description: "写明版本、操作系统、语言偏好或可测试的验收条件。"
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "公开前检查"
+      options:
+        - label: "我已检查标题和正文，去除了真实材料、身份信息、密钥和敏感安全细节。"
+          required: true

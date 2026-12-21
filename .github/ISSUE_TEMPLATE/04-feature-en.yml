@@ -1,0 +1,50 @@
+name: "Feature request (English)"
+description: "Suggest a testable improvement, such as local numbering or report language."
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: "This form is public. Check KNOWN_ISSUES.md first. Use invented examples only. Omit documents, templates, reports, logs, screenshots, accounts, personal paths and tokens. Keep security and privacy incidents out of public issues. Pause affected work, preserve evidence locally and follow SECURITY.md for private reporting. Keep details offline if the channel is unavailable."
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area"
+      description: "Choose the first affected step or the area to improve."
+      options:
+        - "Installation or upgrade"
+        - "Template learning, inheritance or conflicts"
+        - "Scoped edits, mixed formatting or content integrity"
+        - "Native operations or interactions"
+        - "Form filling or math conversion"
+        - "Word proofing, interruption recovery or PDF checks"
+        - "Reports, language or numbering conventions"
+        - "Documentation or other"
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: "Use case"
+      description: "Describe your workflow, language and current limitation."
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: "Synthetic example and desired outcome"
+      description: "Give a short input, the result you want and anything that should remain unchanged."
+      placeholder: "For example, keep “Table 7” in a document-wide sequence while checking its cross-references."
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: "How to verify (optional)"
+      description: "Suggest a version, platform, locale or a testable acceptance criterion."
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "Before posting"
+      options:
+        - label: "I checked the title and body and removed real material, identifying data, credentials and sensitive security details."
+          required: true

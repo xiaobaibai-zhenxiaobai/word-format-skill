@@ -1,0 +1,271 @@
+"""Operations are planned from one input, written to a new file, then reopened."""
+from collections import Counter
+from copy import deepcopy
+from pathlib import Path
+from . import layout, native, storage
+from .package import W, MAIN, parse, guard, read_package, write_package, blockers, hazards, xml, sha
+from .styles import Styles, STYLE_KEYS
+from .roles import classify, role_ok, LOCKED
+from .blocks import cell_rows
+from .structure import profile_structure
+from .report import record, write
+
+
+def describe(parts,root,digest,mapping,cells,explain=False):
+    styles = Styles(parts)
+    rows,notes = classify(root,styles,mapping)
+    all_rows = rows + cell_rows(root,styles,cells)
+    info = storage.inspect(root,styles,all_rows,notes,digest)
+    info.update(read_only=blockers(parts,root),objects=hazards(parts,root))
+    info["structure"] = profile_structure(parts,root)
+    if explain:
+        for entry,(_,p,role,_) in zip(info["paragraphs"],all_rows):
+            if role not in LOCKED:
+                entry["evidence"] = styles.explain(p)
+    return info
+
+
+def mapping_for(path,digest):
+    m = storage.load_json(path) if path else {}
+    if not isinstance(m,dict) or m.get("source_sha256",digest)!=digest:
+        raise ValueError("映射文件不匹配此稿，请重新检查段号")
+    return m
+
+
+def scope(args,profile):
+    only = set(args.only.split(",")) if args.only is not None else set()
+    selected = set(args.roles.split(",")) if args.roles is not None else set()
+    if only-STYLE_KEYS:
+        raise ValueError("不支持的属性 "+",".join(sorted(only-STYLE_KEYS)))
+    if selected-profile["roles"].keys():
+        raise ValueError("选定的角色没有对应规则")
+    if (only or selected) and (args.layout or args.native or args.enable_native or args.all_checks):
+        raise ValueError("精确范围模式不可同时运行页面或原生专项，请分两次处理")
+    rules = {r:{k:v for k,v in d.items() if not only or k in only}
+             for r,d in profile["roles"].items() if not selected or r in selected}
+    rules = {r:v for r,v in rules.items() if v}
+    if (only or selected) and not rules:
+        raise ValueError("当前属性选择未匹配任何模板规则")
+    missing = selected - rules.keys()
+    if missing:
+        raise ValueError("所选角色没有匹配的属性规则 "+",".join(sorted(missing)))
+    for k in only:
+        if not any(k in v for v in rules.values()):
+            raise ValueError("模板中没有该属性 "+k)
+    plan = {} if only or selected else deepcopy(profile["native"])
+    if args.native:
+        additional = storage.load_json(args.native)
+        native.validate(additional)
+        plan.update(additional)
+    if args.all_checks:
+        for key in storage.NATIVE:
+            plan.setdefault(key,{})
+    native.validate(plan)
+    if args.enable_native and not any(o.get("apply") for o in plan.values()):
+        raise ValueError("--enable-native 需要至少一个明确设置 apply 为 true 的原生专项")
+    if args.layout and not profile["pages"]:
+        raise ValueError("没有可用的页面规则")
+    sections = plan.get("sections", {})
+    if args.layout and args.enable_native and sections.get("apply"):
+        layout.check_writers(profile["pages"], sections)
+    return rules, plan, only, selected
+
+
+def style_check(styles,rows,rules,apply,*,exact_keys=False):
+    results = []
+    for i,p,role,name in rows:
+        if role not in rules:
+            continue
+        loc = f"段 {i} · {role}" if isinstance(i,int) else i+" · "+role
+        if any(n.tag in (W+"sdt", W+"txbxContent", W+"altChunk") for n in p.iter()):
+            results.append(record("styles","style.lock",loc,"待复核","复杂结构","常规段落","保持原样"))
+            continue
+        for row in styles.check(p,rules[role],apply=apply,exact_keys=exact_keys):
+            if row.pop("repairable",False):
+                row["status"] = "不符合"
+            results.append(dict(row,module="styles",location=loc,role=role))
+    return results
+
+
+def validate_result(parts,root,profile,opts,mapping,args):
+    rules,plan,only,selected = opts
+    styles = Styles(parts)
+    rows,notes = classify(root,styles,mapping)
+    all_rows = rows + cell_rows(root,styles,args.cells)
+    present = Counter(r for i,p,r,s in all_rows)
+    results = [record("mapping","uncertain",f"段 {i}","待复核","已保留","明确角色",msg) for i,msg in notes]
+    checked = style_check(styles,all_rows,rules,False,exact_keys=bool(only))
+    results.extend(checked)
+    measured = {(x["role"],x["code"][6:]) for x in checked
+                if "role" in x and x["status"]!="未适用"}
+    for role in sorted(selected - present.keys()):
+        results.append(record("scope","absent",role,"未实测","无对应段落","所选角色需存在"))
+    for role in sorted(selected & present.keys()):
+        for key in sorted(rules[role]):
+            if (role,key) not in measured:
+                results.append(record("scope","unmeasured."+key,role,"未实测","无可检测对象","所选角色需有适用属性"))
+    if not selected:
+        for key in sorted(only - {k for _,k in measured}):
+            results.append(record("scope","unmeasured."+key,"样式","未实测","无可检测对象","所选属性需有适用段落"))
+    if rules and not any(x["module"]=="styles" and x["status"]!="未适用" for x in results):
+        results.append(record("scope","no-match","样式","未实测","没有匹配项","至少一条可检测规则"))
+    for item in profile["conflicts"]:
+        role,k = item["role"],item["attribute"]
+        if (only and k not in only) or (selected and role not in selected):
+            continue
+        if role in present or role=="page":
+            results.append(record("scope","conflict."+k,role,"待复核","模板样本不一致","明确规则","该项未强制套用，详见模板的 conflicts"))
+    for role in profile["required"]:
+        if not (only or selected) and not present[role]:
+            results.append(record("scope","required",role,"不符合","缺失","模板指定必备角色"))
+    if not (only or selected):
+        results.extend(layout.check(root,profile["pages"],False,args.match_sections))
+        if args.profile:
+            for role in sorted(present.keys()-rules.keys()-LOCKED):
+                results.append(record("scope","uncovered",role,"待复核",f"{present[role]} 段","指定适用规则","模板没有该角色的文字或段落参数"))
+        from .review import review
+        results.extend(review(parts,root,rows))
+        from .native.equations import tall_math
+        for i,p,r,_ in rows:
+            if r in ("equation","inline") and tall_math(p) and styles.sample(p).get("line_rule")=="exact":
+                results.append(record("equations","equations.height",f"段 {i}","待复核","高公式与固定行距并存",
+                                      "核实上下行间距","建议改为最小值并核对实际校样，防止公式压行"))
+        for kind,n in hazards(parts,root).items():
+            results.append(record("scope","object",kind,"待复核",n,"在目标环境核对","对象、链接或分页的显示效果不由段落属性保证"))
+        if root.find(W+"body/"+W+"tbl") is not None and not args.cells and not plan.get("tables",{}).get("tables"):
+            results.append(record("scope","no-table","表格","未实测","未选表格","用 --cells 或 tables 规则"))
+        if not rules and not plan and not profile["pages"]:
+            results.append(record("scope","empty","全文","未实测","无适用规则","需要模板或专项"))
+    for reason in blockers(parts,root):
+        results.append(record("scope","readonly","文档","待复核",reason,"仅只读检查"))
+    if plan:
+        old = xml(root)
+        local = parts.copy()
+        results.extend(native.run(local,root,rows,plan,apply=False))
+        if old!=xml(root) or local!=parts:
+            raise ValueError("专项在只读模式下尝试写入，已停止")
+    return results,present
+
+
+def process(args):
+    src = args.source
+    parts, root, digest = read_package(src)
+    mapping = mapping_for(args.map,digest)
+    profile = dict(roles={},pages={},required=[],conflicts=[],native={})
+    rules_hash = ""
+    if args.profile:
+        profile,_,rules_hash = storage.load_bundle(args.profile)
+    if not args.profile and not args.native and not args.all_checks:
+        raise ValueError("请给出 --profile、--native 或 --all-checks")
+    opts = scope(args,profile)
+    rules,plan,only,selected = opts
+    apply = args.command=="apply"
+    if apply and (blockers(parts,root) or src.suffix.lower()!=".docx"):
+        raise ValueError("仅对无签名、无保护、无未决修订的 DOCX 副本执行修改")
+    if apply and not rules and not args.layout and not args.enable_native:
+        raise ValueError("没有可写规则。原生专项需 --enable-native，页面修改需 --layout")
+    with storage.fresh_dir(args.out) as folder:
+        changes,extra = [],[]
+        native_write = apply and args.enable_native
+        if apply:
+            old = parts.copy()
+            styles = Styles(parts)
+            rows,_ = classify(root,styles,mapping)
+            cells = cell_rows(root,styles,args.cells)
+            if args.layout:
+                changes.extend(layout.check(root,profile["pages"],True,args.match_sections))
+            if native_write:
+                changes.extend(native.run(parts,root,rows,plan,apply=True))
+                styles = Styles(parts)
+                if args.cells:
+                    last = max(int(entry.split(":")[0]) for entry in args.cells.split(","))
+                    if any(c["code"]=="TBL.split" and c["status"]=="已修复" and c["table"]<=last
+                           for c in changes):
+                        raise ValueError("拆表会改变选定单元格的表号或范围，请先拆表，重新核对后再指定 --cells")
+                    # Three-line layout replaces table nodes, even without a split.
+                    cells = cell_rows(root,styles,args.cells)
+                if plan.get("equations",{}).get("apply") and "equation" in rules:
+                    from .native.equations import tall_math
+                    eq = rules["equation"]
+                    for i,p,role,_ in rows:
+                        if role != "equation" or not tall_math(p):
+                            continue
+                        mode = eq.get("line_rule")
+                        if not mode and "line_pt" in eq:
+                            mode = "atLeast" if styles.sample(p).get("line_rule")=="atLeast" else "exact"
+                        if mode == "exact":
+                            raise ValueError(f"段 {i} 高公式与模板固定行距冲突，请确认最小行距或移除公式行距约束")
+            changes.extend(style_check(styles,rows+cells,rules,True,exact_keys=bool(only)))
+            table_plan = plan.get("tables",{})
+            if (native_write and cells and table_plan.get("apply") and table_plan.get("mode")=="three_line"):
+                # Cell styles must not silently invalidate a just-verified table.
+                verified = {(c.get("table"),c["code"]) for c in changes
+                            if c["module"]=="tables" and c["status"] in ("通过","已修复")}
+                review_plan = native.recheck({"tables":table_plan},changes)
+                for c in native.run(parts,root,rows,review_plan,apply=False):
+                    if c["status"]=="待复核" and (c.get("table"),c["code"]) in verified:
+                        raise ValueError(f'{c["location"]} 单元格样式与三线表规则冲突，核对 {c["code"]}')
+            if native_write:
+                original_order = {p:r for _,p,r,_ in rows}
+                mapping = {"paragraphs":{str(i):original_order[p] for i,p in
+                    enumerate(root.find(W+"body").findall(W+"p"),1) if p in original_order}}
+            # A native switch for page/row settings alone grants no text edits.
+            preserve_text = not any(o.get("apply") and k not in ("sections","tables")
+                                    for k,o in plan.items()) and not (
+                table_plan.get("apply") and table_plan.get("mode")=="three_line")
+            guard(old,parts,parse(old[MAIN]),root,native_write,preserve_text=preserve_text)
+            src = folder/"formatted.docx"
+            expected_parts = dict(parts)
+            expected_parts[MAIN] = xml(root)
+            write_package(src,parts,root)
+            parts,root,out_digest = read_package(src)
+            if parts != expected_parts:
+                raise ValueError("保存后的文档部件与已校验内容不一致，停止输出")
+            if sha(args.source.read_bytes())!=digest:
+                raise ValueError("运行期间原稿已变化，请重新处理")
+            if native_write:
+                storage.dump(folder/"result-map.json",dict(mapping,source_sha256=out_digest))
+                opts = (rules,native.recheck(plan,changes),only,selected)
+                storage.dump(folder/"recheck-native.json",opts[1])
+                for c in changes:
+                    if c["status"]=="待复核" and c["module"] in plan and plan[c["module"]].get("apply"):
+                        extra.append(c)
+        else:
+            out_digest = digest
+        results,present = validate_result(parts,root,profile,opts,mapping,args)
+        for c in extra:
+            if c not in results:
+                results.append(c)
+        if args.render:
+            if not args.trusted:
+                raise ValueError("仅对已确认可信的本地文档使用 --render --trusted")
+            from .proof import render_word, scan_pdf
+            pdf = folder/"proof.pdf"
+            word_records = render_word(src,pdf)
+            measured = {i for x in word_records if x["code"]=="WORD.reopen" and x["status"]=="通过"
+                        for i in x.get("measured_tables", [])}
+            results = [x for x in results if not (x["code"]=="TBL.span" and x["status"]=="未实测"
+                                                   and x.get("table") in measured)]
+            results.extend(word_records)
+            out_pdf_hash = sha(pdf.read_bytes())
+            results.extend(scan_pdf(pdf))
+            if args.compare_pdf:
+                from .proof import compare_pdf
+                results.extend(compare_pdf(pdf,args.compare_pdf))
+        elif args.compare_pdf:
+            raise ValueError("比较需要 --render 或单独执行 compare")
+        metadata = {"任务":args.command,"原稿 SHA-256":digest,"复查文件 SHA-256":out_digest,
+                    "模板":(profile["name"]+" / "+profile["version"]+" / "+profile["kind"]) if args.profile else "专项独立运行",
+                    "规则 SHA-256":rules_hash or "无模板","段落分布":dict(present),
+                    "样式范围":args.only or "选定角色的可用属性","角色":args.roles or ", ".join(rules) or "无",
+                    "原生专项":", ".join(plan) or "未选择","单元格":args.cells or "未单独指定",
+                    "校样":"本机 Word 及 PDF" if args.render else "未实测，仅核对文档结构",
+                    "跨环境":"已对比用户提供的第二份 PDF" if args.compare_pdf else "未对比"}
+        if args.render:
+            metadata["校样 SHA-256"] = out_pdf_hash
+        if args.compare_pdf:
+            metadata["第二份校样 SHA-256"] = sha(args.compare_pdf.read_bytes())
+        storage.dump(folder/"scope.json",dict(native=plan,roles=list(rules),only=sorted(only),
+                                            cells=args.cells,layout=args.layout,match_sections=args.match_sections))
+        result = write(folder,metadata,results,changes)
+    return result

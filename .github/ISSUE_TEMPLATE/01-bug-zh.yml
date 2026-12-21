@@ -1,0 +1,73 @@
+name: "问题反馈（中文）"
+description: "反馈安装、模板、文档修改、原生专项、校样或报告问题。"
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: "这是公开表单。先看 KNOWN_ISSUES.md，使用新建的虚构示例。不要附上真实文档、模板、报告、日志、截图、账号、个人路径或令牌。涉及隐私泄露或安全漏洞时，请勿在这里提交细节。暂停受影响的操作，保留本地证据，请查看 SECURITY.md 的私密报告说明，入口不可用时不要公开提交。"
+  - type: dropdown
+    id: area
+    attributes:
+      label: "涉及的功能"
+      description: "请选择最先出现问题或最希望改进的环节。"
+      options:
+        - "安装或升级"
+        - "模板学习、样式继承或冲突"
+        - "局部修改、混合格式或内容完整性"
+        - "原生专项或多项联动"
+        - "表单或公式转换"
+        - "Word 校样、中断恢复或 PDF 检查"
+        - "报告、语言或编号习惯"
+        - "文档或其他"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "工具版本"
+      description: "填写 python scripts/main.py --version 的结果。安装失败时填 ZIP 版本或未知。"
+      placeholder: "0.1.0-beta.1"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "运行环境"
+      description: "操作系统、Python、办公软件版本、界面语言和安装方式。缺少的项可写未安装。"
+      placeholder: "Windows 11 / Python 3.11 / Word 16 / en / CLI"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "最少复现步骤"
+      description: "从 README 示例或空白文档开始。写明命令、选择范围和执行次序，用示例名称代替真实路径。请勿为复现强制结束 Word。"
+      placeholder: "1. 新建一个标题和含两种强调的段落。 2. 仅选中标题字号。 3. 检查新副本。"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "预期结果"
+      description: "说明哪些内容应更改，哪些应保留。"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "实际结果与影响"
+      description: "说明发生频率、是否改动内容或影响其他 Word 会话。可手填退出码、检查编号及核对过的 summary.json 计数。没有报告也可反馈。"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "专项或校样细节（可选）"
+      description: "列出启用的标题、题注、公式、文献、分节、表格模块及先后顺序。可提供章号示例、连续三次的修改数或中断阶段。"
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "公开前检查"
+      options:
+        - label: "我已检查标题和正文，去除了真实材料、身份信息、密钥和敏感安全细节。"
+          required: true

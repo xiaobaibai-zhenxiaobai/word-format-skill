@@ -1,0 +1,426 @@
+"""Local proof checks. Only the two explicit Word adapters start Office.
+No manuscript strings from the PDF are included in findings.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+from contextlib import closing, contextmanager
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+
+def _record(module, code, location, status, actual, expected, detail="", **meta):
+    return dict(module=module, code=code, location=location, status=status,
+                actual=str(actual), expected=str(expected), detail=detail, **meta)
+
+
+def _digest(path):
+    checksum = hashlib.sha256()
+    with Path(path).open("rb") as fd:
+        for block in iter(lambda: fd.read(1 << 20), b""):
+            checksum.update(block)
+    return checksum.hexdigest()
+
+
+def _libraries():
+    try:
+        import pypdfium2 as pdf
+        import numpy as np
+        import PIL.Image  # noqa: F401
+    except ImportError as exc:
+        raise RuntimeError("PDF 校样检查需要 pypdfium2、Pillow 和 numpy。") from exc
+    return pdf, np
+
+
+@contextmanager
+def _pdf(path):
+    pdf, _ = _libraries()
+    path = Path(path)
+    if path.stat().st_size > 256 * 1024**2:
+        raise ValueError("PDF 超过 256 MiB，请按页拆分后再检查。")
+    try:
+        with pdf.PdfDocument(str(path)) as doc:
+            if not 1 <= len(doc) <= 2000:
+                raise ValueError("单份校样应含 1 至 2000 页。")
+            yield doc
+    except pdf.PdfiumError as exc:
+        raise ValueError("校样无法打开或读取，请检查文件完整性及加密状态。") from exc
+
+
+def _raster(page):
+    """Return RGB ink including vector paths, so vector-only pages are not called empty."""
+    _, np = _libraries()
+    w, h = page.get_size()
+    if not all(math.isfinite(a) and 1 <= a <= 14400 for a in (w, h)):
+        raise ValueError("PDF 页面尺寸异常，请核实后重试。")
+    scale = min(1.0, 1600 / max(w, h))
+    with closing(page.render(scale=scale, rev_byteorder=True, limit_image_cache=True)) as bitmap:
+        return np.array(bitmap.to_pil().convert("RGB"), dtype=np.uint8, copy=True)
+
+
+def _inspect(page, compare=False):
+    """Page-local data only. Skip location heuristics for rotated pages."""
+    pdf, _ = _libraries()
+    raster = _raster(page)
+    left, bottom, right, top = page.get_bbox()
+    w, h = page.get_size()
+    rotated = bool(page.get_rotation())
+    out, images, unreadable = 0, 0, 0
+    fonts, points, rows = set(), [], {}
+    with closing(page.get_textpage()) as tp:
+        n = tp.count_chars()
+        if n > 60000:
+            raise ValueError("单页超过六万字符，请拆分或简化校样后再检查。")
+        text = re.sub(r"\s+", "", tp.get_text_bounded())
+        for i in range(n):
+            value = pdf.raw.FPDFText_GetUnicode(tp, i)
+            if not value or value > 0x10FFFF or chr(value).isspace():
+                continue
+            try:
+                l, b, r, t = tp.get_charbox(i)
+            except (ValueError, IndexError, pdf.PdfiumError):
+                unreadable += 1
+                continue
+            if not (r > l and t > b):
+                continue
+            if l < left - 1 or b < bottom - 1 or r > right + 1 or t > top + 1:
+                out += 1
+            x, y = (l+r)/2 - left, top - (b+t)/2
+            if compare:
+                points.append((value, x, y))
+            if not rotated and .09*h < y < .92*h:
+                rows.setdefault(round(y), []).append((x, chr(value)))
+    for obj in page.get_objects(filter=[pdf.raw.FPDF_PAGEOBJ_IMAGE], max_depth=1):
+        l, b, r, t = obj.get_bounds()
+        if r-l > 24 and t-b > 20:
+            images += 1
+        if l < left - 1 or b < bottom - 1 or r > right + 1 or t > top + 1:
+            out += 1
+    if compare:
+        for obj in page.get_objects(filter=[pdf.raw.FPDF_PAGEOBJ_TEXT], max_depth=1):
+            try:
+                font = obj.get_font()
+                name = font.get_base_name() or font.get_family_name()
+                if name:
+                    fonts.add(re.sub(r"^[A-Z]{6}\+", "", name).casefold())
+            except (AttributeError, ValueError, pdf.PdfiumError):
+                unreadable += 1
+    groups = []
+    for y in sorted(rows):
+        if not groups or y-groups[-1][0] > 4:
+            groups.append((y, list(rows[y])))
+        else:
+            groups[-1][1].extend(rows[y])
+    lines = [(y, "".join(c for _, c in sorted(row))) for y, row in groups]
+    return dict(size=(w,h), raster=raster, text=text, points=points, fonts=fonts,
+                lines=lines, out=out, images=images, unreadable=unreadable,
+                rotation=page.get_rotation())
+
+
+_FIELD = re.compile(r"未定义书签|未找到引用源|找不到引用源|错误[!！]|"
+                    r"Error!(?:Reference|Bookmark|No(?:table|text|style|sequence))", re.I)
+_TITLE = re.compile(r"^(?:第[一二三四五六七八九十百〇零\d]+[章节]|"
+                    r"\d+(?:\.\d+){1,8}[\u4e00-\u9fff]|(?:续)?表\d+[-.]\d+|"
+                    r"(?:Chapter|Table)\d+)", re.I)
+
+
+def scan_pdf(path: Path) -> list[dict]:
+    """Flag visual risks per physical page; this is not a manual review."""
+    _, np = _libraries()
+    records, prev_images = [], 0
+    with _pdf(path) as doc:
+        for idx in range(len(doc)):
+            page_no, start = idx+1, len(records)
+
+            def flag(code, actual, expected, detail="", status="待复核"):
+                records.append(_record("visual-qa", "VIS."+code, f"第 {page_no} 页",
+                                       status, actual, expected, detail, page=page_no))
+            with closing(doc[idx]) as page:
+                data = _inspect(page)
+            text, rows, images = data["text"], data["lines"], data["images"]
+            ink = data["raster"].min(axis=2) < 238
+            height = ink.shape[0]
+            inside = ink[int(height*.09):int(height*.92)]
+            if data["out"]:
+                flag("edge", f'{data["out"]} 处文字或图像超出裁剪框',
+                     "实际内容完整可见", "出血和有意裁剪也会触发。")
+            if data["unreadable"]:
+                flag("geometry", data["unreadable"], "核实未读出坐标的字符")
+            if data["rotation"]:
+                flag("rotation", f'{data["rotation"]}°', "人工复核页内阅读方向",
+                     "旋转页跳过行组位置推断。")
+            if "\ufffd" in text or "□□" in text:
+                flag("glyph", "含替代字符或连续空框", "核实缺字、字体映射与方框用途")
+            if _FIELD.search(text):
+                flag("field", "疑似域报错文字", "核对 REF、书签、目录与题注域")
+            if not np.any(ink):
+                flag("blank", "未发现明显墨迹", "确认是否有意留白")
+            elif not np.any(inside) and not data["rotation"]:
+                flag("body", "仅页边区域有明显墨迹", "确认是否仅有页眉或页脚")
+            elif not text:
+                flag("nontext", "页面有墨迹，未提取到文字", "目视核对矢量图、扫描件或文字映射")
+            elif rows:
+                first, last = rows[0][1], rows[-1][1]
+                if not images and len(rows) == 1:
+                    flag("single", "正文区域仅一个文字行组", "核对分页与孤行")
+                if not images and page_no < len(doc) and not np.any(ink[int(height*.38):int(height*.92)]):
+                    flag("space", "内容集中于页面上部", "核对章末、强制分页和前置页")
+                if len(last) < 48 and _TITLE.match(last) and not re.search(r"[。！？，]$", last):
+                    flag("title", "末行疑似标题或表题", "核对是否与下段或表格同页")
+                if prev_images and re.match(r"^(图|Fig\.?|Figure)\d+", first, re.I) and not images:
+                    flag("caption", "页首疑似上一页图片的图题", "核对图片与图题是否同页")
+                if not images and len(last) <= 2 and rows[-1][0] > .75*data["size"][1]:
+                    flag("tail", "末行仅一至两个字符", "核对孤字、编号或表格末行")
+            if len(records) == start:
+                flag("page", f"{len(rows)} 个文字行组，{images} 幅较大图片",
+                     "未命中自动筛查条件", "仍需目视复核遮挡、图表细节和分页。", "通过")
+            prev_images = images
+    return records
+
+
+def _compare(x, y):
+    _, np = _libraries()
+    notes = []
+    if x["rotation"] != y["rotation"] or any(abs(a-b)>1 for a,b in zip(x["size"], y["size"])):
+        notes.append("纸张尺寸或方向不同")
+    if x["text"] != y["text"]:
+        a, b = x["text"], y["text"]
+        pos = next((i for i,(l,r) in enumerate(zip(a,b)) if l != r), min(len(a),len(b)))
+        notes.append(f"去空白后第 {pos+1} 个字符起不同，可能是提取顺序或换页变化")
+    if x["fonts"] != y["fonts"]:
+        notes.append("字体集合有差异，核实替代字体及别名")
+    if x["unreadable"] or y["unreadable"]:
+        notes.append("部分字形位置或字体未读出")
+    if x["points"] and [a[0] for a in x["points"]] == [a[0] for a in y["points"]]:
+        shift = max(max(abs(a[1]-b[1]), abs(a[2]-b[2])) for a,b in zip(x["points"], y["points"]))
+        if shift > 1.5:
+            notes.append(f"对应字符中心最大单轴偏移 {shift:.2f} pt")
+    a, b = x["raster"], y["raster"]
+    if a.shape == b.shape:
+        ink = (a.min(axis=2) < 238) | (b.min(axis=2) < 238)
+        changed = (np.abs(a.astype(np.int16)-b) > 48).any(axis=2) & ink
+        delta = np.count_nonzero(changed) / max(np.count_nonzero(ink), 1)
+        if delta > .1:
+            notes.append(f"墨迹差异 {delta:.1%}，检查字形、颜色与位置")
+    else:
+        notes.append("栅格尺寸不同，需并排复核")
+    return "。".join(notes)
+
+
+def compare_pdf(a: Path, b: Path) -> list[dict]:
+    """Compare two supplied proofs. Provenance of renderers cannot be inferred."""
+    results = []
+    with _pdf(a) as left, _pdf(b) as right:
+        if _digest(a) == _digest(b):
+            return [_record("compatibility", "COMP.same", "两份校样", "未实测",
+                            "两份 PDF 字节相同", "请另行导出第二份独立校样",
+                            "相同副本不足以证明两个排版环境的一致性。")]
+        for i in range(max(len(left), len(right))):
+            if i >= min(len(left),len(right)):
+                notes = "第二份校样缺页" if i >= len(right) else "第二份校样增页"
+            else:
+                with closing(left[i]) as p, closing(right[i]) as q:
+                    notes = _compare(_inspect(p, True), _inspect(q, True))
+            results.append(_record("compatibility", "COMP.page", f"第 {i+1} 页",
+                                   "待复核" if notes else "通过", notes or "未发现明显差异",
+                                   "同源校样文字、方向、位置和可见内容一致",
+                                   "按物理页比较，不能据此验证导出工具身份。", page=i+1))
+    return results
+
+
+def _word_records(data, exported_pages=None):
+    pages = data["pages"]
+    ok = data["stable"] and exported_pages in (None, pages)
+    verdict = "通过" if ok else "待复核"
+    summary = f"Word {data['version']}，重开后 {pages} 页"
+    if exported_pages is not None:
+        summary += f"，PDF {exported_pages} 页，已在临时副本刷新常用域"
+    summary += "，结构统计稳定" if data["stable"] else "，结构统计发生变化"
+    fields = data["fields"]
+    findings = [
+        _record("compatibility", "WORD.reopen", "Word 保存副本并重开", verdict, summary,
+                "物理页数、目录内容和主要对象计数稳定",
+                "仅验证本机当前 Word 环境。导出校样时对临时副本的刷新不会写回源文件。"),
+        _record("visual-qa", "WORD.fields", "Word 域", "待复核" if any(fields.values()) else "通过",
+                f"疑似报错 {fields['errors']}，无目标引用 {fields['unresolved']}，锁定域 {fields['locked']}",
+                "无常见域报错、失效目标，锁定域用途明确"),
+    ]
+    if data.get("printRefresh"):
+        findings.append(_record("visual-qa","WORD.print","Word 域","待复核",
+                                "打印前更新域已开启","核对校样和重开后的域结果"))
+    if data.get("table_coverage_unknown"):
+        findings.append(_record("visual-qa","WORD.tableCoverage","Word 表格","未实测",
+                                "未能逐表对应 XML 表号与物理页","人工核对表格范围和分页"))
+    for table in data["spans"]:
+        rows = "、".join(map(str, table["rows"])) or "未能可靠定位"
+        findings.append(_record("visual-qa", "WORD.table", f"Word 第 {table['number']} 张表", "待复核",
+                                f"物理页 {table['first']} 至 {table['last']}，后续页首行序号 {rows}",
+                                "复核重复表头、行边界和续表题",
+                                "合并单元格或行内分页可能影响行号定位。", page=table["first"]))
+    findings[0]["measured_tables"] = data.get("measured", [])
+    return findings
+
+
+def _preflight(parts, root):
+    """Refuse high-risk active content even on the trusted Office route."""
+    from .package import W, blockers, hazards, parse
+    if blockers(parts, root) or "外部资源关系" in hazards(parts, root):
+        raise ValueError("含签名、保护、修订或外部资源的文档，请先在受信任环境中人工处理。")
+    external = re.compile(r"^\s*(?:DDEAUTO|DDE|INCLUDETEXT|INCLUDEPICTURE|"
+                          r"DATABASE|LINK|RD|IMPORT|MACROBUTTON)\b", re.I | re.M)
+    for name, data in parts.items():
+        if name.lower().startswith("word/activex/"):
+            raise ValueError("含 ActiveX 控件的文档请人工处理。")
+        if not (name.startswith("word/") and name.lower().endswith(".xml")):
+            continue
+        story = root if name == "word/document.xml" else parse(data)
+        if any(n.tag in (W+"object", W+"altChunk") for n in story.iter()):
+            raise ValueError("含嵌入对象或外部内容块，无法在保留 Word 链接设置时可靠预检。")
+        # Keep adjacent instruction runs together. A field can be split across runs.
+        tokens = []
+        for n in story.iter():
+            if n.tag == W+"fldChar":
+                tokens.append("\n")
+            elif n.tag == W+"instrText":
+                tokens.append(n.text or "")
+            elif n.tag == W+"fldSimple":
+                tokens.extend(["\n", n.get(W+"instr",""), "\n"])
+        if external.search("".join(tokens)):
+            raise ValueError("文档可能含外部数据或宏调用域，禁止自动打开。")
+
+
+def _word_exited(pid, created, wait_ms=5000):
+    """Read-only process handle. PID reuse must not implicate another session."""
+    import ctypes as ct
+    from ctypes import wintypes as win
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.argtypes = [win.DWORD, win.BOOL, win.DWORD]
+    kernel.OpenProcess.restype = win.HANDLE
+    kernel.CloseHandle.argtypes = [win.HANDLE]
+    kernel.GetProcessTimes.argtypes = [win.HANDLE] + [ct.POINTER(win.FILETIME)]*4
+    kernel.WaitForSingleObject.argtypes = [win.HANDLE, win.DWORD]
+    handle = kernel.OpenProcess(0x100000 | 0x1000, False, pid)  # synchronize, query limited
+    if not handle:
+        return ct.get_last_error() == 87  # no process with this ID
+    try:
+        times = [win.FILETIME() for _ in range(4)]
+        if not kernel.GetProcessTimes(handle, *(ct.byref(t) for t in times)):
+            return False
+        started = (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
+        return started != created or kernel.WaitForSingleObject(handle, wait_ms) == 0
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def _exit_detail(work):
+    try:
+        owner = json.loads((work/"owner.json").read_text(encoding="utf-8-sig"))
+        pid, created = int(owner["pid"]), int(owner["created"])
+        if _word_exited(pid, created):
+            return ""
+        return f"未确认本次 Word 已退出，PID {pid}，创建时间 FILETIME {created}。请核对实例和打开的文档，未强制关闭 Word。"
+    except (OSError, ValueError, KeyError, TypeError):
+        return "未取得可靠的 Word 实例记录，请检查是否有残留进程。"
+
+
+def _run_worker(command, work, timeout=480, grace=15):
+    # Files avoid waiting forever for a pipe inherited by a blocked COM server.
+    log = work/"worker.log"
+    failure = ""
+    with log.open("xb") as errors:
+        proc = subprocess.Popen(command, cwd=work, stdout=subprocess.DEVNULL, stderr=errors,
+                                creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        try:
+            proc.wait(timeout=timeout)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
+            failure = "Word 导出超时" if isinstance(exc,subprocess.TimeoutExpired) else "Word 导出已中断"
+            try:
+                (work/"cancel").touch()
+                proc.wait(timeout=grace)
+            except (OSError, subprocess.TimeoutExpired, KeyboardInterrupt):
+                proc.kill()  # only our PowerShell child, never WINWORD
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired as err:
+                    raise RuntimeError(f"未确认工作脚本已退出。{_exit_detail(work)}") from err
+                failure += "，等待清理超时，已停止工作脚本"
+    detail = _exit_detail(work)
+    if failure or proc.returncode or detail:
+        marker = work/"step.txt"
+        stage = marker.read_text(encoding="utf-8-sig",errors="replace").strip() if marker.exists() else "startup"
+        with log.open("rb") as fd:
+            message = fd.read(1400).decode("mbcs" if os.name=="nt" else "utf-8","replace")[:700]
+        raise RuntimeError(f"{failure or '本机 Word 未完成导出或退出检查'}，步骤 {stage}。{detail}\n{message}")
+
+
+def _word_job(src, output, fmt):
+    from .package import read_package
+    src, output = Path(src), Path(output)
+    if src.suffix.lower() not in {".doc", ".docx"} or output.suffix.lower() != "." + fmt:
+        raise ValueError("仅从可信 DOC、DOCX 生成独立的 PDF 校样或 DOCX 副本。")
+    if any(str(p).startswith("\\\\") for p in (src, output)):
+        raise ValueError("请使用本地普通文件路径。")
+    if output.exists() or output.is_symlink() or src.resolve() == output.resolve():
+        raise FileExistsError("输出文件已存在，拒绝覆盖。")
+    if not src.is_file() or src.stat().st_size > 256 * 1024**2:
+        raise ValueError("缺少有效 Word 文件或文件超过 256 MiB。")
+    if os.name != "nt":
+        raise RuntimeError("此功能需要 Windows 与桌面 Word。其他环境请提供已导出的 PDF。")
+    if any(str(p.resolve()).startswith("\\\\") or ":" in str(p.resolve())[2:] for p in (src,output)):
+        raise ValueError("请使用本地普通文件路径。")
+    exe = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    script = Path(__file__).with_name("render_word.ps1").resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.resolve().parent, prefix="word-proof-",
+                                     ignore_cleanup_errors=True) as folder:
+        work = Path(folder)
+        source_copy = work / ("source" + src.suffix.lower())
+        shutil.copyfile(src, source_copy)
+        if source_copy.suffix == ".docx":
+            parts, root, _ = read_package(source_copy)
+            _preflight(parts, root)
+        else:
+            with source_copy.open("rb") as f:
+                if f.read(8) != bytes.fromhex("D0 CF 11 E0 A1 B1 1A E1"):
+                    raise ValueError("未识别为二进制 DOC，请先在 Word 中核实。")
+        _run_worker([str(exe), "-NoProfile", "-NonInteractive", "-File", str(script),
+                     "-InputCopy", str(source_copy), "-Format", fmt], work)
+        state = json.loads((work / "state.json").read_text(encoding="utf-8-sig"))
+        if source_copy.suffix == ".docx":
+            from .package import W
+            # Word numbers tables in its main story. Do not assume identity
+            # if a wrapper or nested table changes the source enumeration.
+            direct = root.find(W+"body").findall(W+"tbl")
+            if (len(direct) != len(list(root.iter(W+"tbl"))) or
+                    state.get("measured") != list(range(1,len(direct)+1))):
+                state["measured"] = []
+                if direct:
+                    state["table_coverage_unknown"] = True
+        if fmt == "pdf":
+            result = work / "proof.pdf"
+            with _pdf(result) as doc:
+                findings = _word_records(state, len(doc))
+        else:
+            result = work / "saved.docx"
+            read_package(result)
+            findings = _word_records(state)
+        # On Windows os.rename atomically refuses an existing destination.
+        os.rename(result, output)
+    return findings
+
+
+def render_word(src: Path, out_pdf: Path) -> list[dict]:
+    """Use only with explicit consent for a trusted, local file."""
+    _libraries()
+    return _word_job(src, out_pdf, "pdf")
+
+
+def convert_word(src: Path, out_docx: Path) -> list[dict]:
+    """Use only with explicit consent for a trusted, local file."""
+    return _word_job(src, out_docx, "docx")

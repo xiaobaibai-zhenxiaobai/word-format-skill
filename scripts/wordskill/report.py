@@ -1,0 +1,110 @@
+"""A machine-readable result and a portable, offline, searchable human report."""
+from collections import Counter
+from html import escape
+from .storage import dump
+from . import __version__, report_en
+
+MODULES = dict(styles="段落与文字", page="页面设置", scope="覆盖范围", mapping="角色识别", review="对象与链接",
+               numbering="标题编号", sections="分节页码", captions="图表题注", equations="数学公式",
+               tables="表格", bibliography="参考文献", compatibility="跨环境比较", fill="槽位填充")
+MODULES["visual-qa"] = "页面校样"
+ORDER = ("不符合","待复核","未实测","已修复","通过","未适用")
+
+
+def record(module,code,location,status,actual="",expected="",detail=""):
+    return dict(module=module,code=code,location=location,status=status,actual=actual,expected=expected,detail=detail)
+
+
+def status_of(items):
+    counts = Counter(x["status"] for x in items)
+    if counts["不符合"]:
+        return "未通过"
+    if counts["待复核"] or counts.keys()-set(ORDER):
+        return "需复核"
+    if counts["未实测"] or not counts["通过"]:
+        return "证据不足"
+    return "范围内通过"
+
+
+def write(folder,meta,items,changes=()):
+    items = [{k:v for k,v in row.items() if k!="anchor"} for row in items]
+    changes = [{k:v for k,v in row.items() if k!="anchor"} for row in changes]
+    changes = [c for c in (*changes,*items) if c["status"]=="已修复"]
+    items = [c for c in items if c["status"]!="已修复"]
+    verdict = status_of(items)
+    counts = Counter(x["status"] for x in items)
+    result = dict(version=__version__,verdict=verdict,summary=dict(counts),change_count=len(changes),
+                  meta=meta,checks=items,changes=changes)
+    dump(folder/"report.json",result)
+    translated=report_en.english(result)
+    dump(folder/"report.en.json",translated)
+    def summary(data):
+        return {k:data[k] for k in ("verdict","summary","change_count")}
+    # Never include free text, source hashes, metadata, paths or row values.
+    safe={"version":__version__}
+    for lang,data,allowed in (("zh",result,ORDER),("en",translated,report_en.STATUS.values())):
+        safe[lang]=dict(summary(data),summary={k:v for k,v in data["summary"].items() if k in allowed})
+    dump(folder/"summary.json",safe)
+    render(folder/"report.html",result,False)
+    render(folder/"report.en.html",translated,True)
+    return summary(result)
+
+
+def render(path,result,en):
+    def esc(v):
+        return escape(("Not set" if en else "未设置") if v is None else str(v),quote=True)
+    modules=report_en.MODULES if en else MODULES
+    order=tuple(report_en.STATUS[k] for k in ORDER) if en else ORDER
+    def html_row(x):
+        cells=[x["status"],modules.get(x["module"],x["module"]),x.get("location"),
+               x.get("code"),x.get("actual",""),x.get("expected",""),x.get("detail","")]
+        return '<tr data-s="'+esc(x["status"])+'">'+''.join("<td>"+esc(v)+"</td>" for v in cells)+"</tr>"
+    data=sorted(result["checks"]+result["changes"],key=lambda x:order.index(x["status"]) if x["status"] in order else 0)
+    totals=Counter(x["status"] for x in data)
+    buttons=''.join(f'<button type="button" data-filter="{esc(k)}">{esc(k)} <strong>{totals[k]}</strong></button>'
+                    for k in order if totals[k])
+    metadata=''.join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k,v in result["meta"].items())
+    if en:
+        lang,title,other,label="en","Word formatting review","report.html","中文"
+        cols=("Result","Module","Location","Check","Observed","Expected","Notes")
+        all_rows,search="All","Search locations, properties or modules"
+        note=("The verdict covers only the selected rules and proofs. Changes are logged separately from the final checks. "
+              "Manual review is needed for pagination, graphics and printing without a proof from the target application. "
+              "Source text and some technical values retain their original language. Keep the full report private.")
+    else:
+        lang,title,other,label="zh-CN","Word 格式验收","report.en.html","English"
+        cols=("结果","模块","位置","项目","检测值","目标值","说明")
+        all_rows,search="全部","搜索段号、属性或专项"
+        note="结论仅覆盖本次选择的规则与校样。已修复为操作记录，最终判断以复查项为准。缺少目标软件的实际校样时，分页、图形和打印效果仍需核验。完整报告可能含原文，请妥善保管。"
+    html=f"""<!doctype html><html lang="{lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>""" + """<style>
+    *{box-sizing:border-box}body{margin:auto;padding:3vw 4vw 6vw;color:#18334a;background:#f4f7fa;font:15px/1.6 system-ui,'Microsoft YaHei',sans-serif}
+    header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid #174964}
+    h1{margin:0;font-size:28px}header b{font-size:22px;color:#005f62}
+    dl{display:grid;grid-template-columns:max-content auto;gap:4px 24px;overflow-wrap:anywhere}
+    dt{color:#566676}dd{margin:0}p{color:#506477}
+    nav{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 10px}input,button{font:inherit;padding:6px 12px;border:1px solid #becfdc;background:white;border-radius:6px}
+    input{flex:1;min-width:154px}button{cursor:pointer;color:#18334a}button.active{background:#154b66;color:white}
+    section{overflow:auto;background:white;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:14px}
+    td,th{padding:11px 12px;text-align:left;border-bottom:1px solid #e0e9ef;overflow-wrap:anywhere;min-width:92px;max-width:380px}
+    th{background:#183d54;color:white}td:first-child{font-weight:bold;color:#065f5b}td:last-child{min-width:180px}
+    [data-s="不符合"] td:first-child,[data-s="Mismatch"] td:first-child{color:#aa2535}[data-s="待复核"] td:first-child,[data-s="Manual review"] td:first-child{color:#965708}[data-s="未实测"] td:first-child,[data-s="Not tested"] td:first-child{color:#555}
+    @media print{nav{display:none}body{padding:0}section{overflow:visible}th{color:black}td,th{min-width:0!important;font-size:9pt}tr{break-inside:avoid}}
+    a{color:#005f62}td{unicode-bidi:isolate} @media(max-width:640px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}}
+    </style>""" + f"""
+    <header><h1>{title}</h1><b>{esc(result["verdict"])}</b><a href="{other}">{label}</a></header>
+    <dl>{metadata}</dl><p>{note}</p>
+    <nav><button type="button" class="active" data-filter="">{all_rows}</button>{buttons}
+    <input type="search" placeholder="{search}" aria-label="{search}"></nav>
+    <section><table><thead><tr>{''.join('<th>'+v+'</th>' for v in cols)}</tr></thead>
+    <tbody>{''.join(map(html_row,data))}</tbody></table></section>""" + """
+    <script>
+    const buttons=document.querySelectorAll('button'), input=document.querySelector('input'), rows=document.querySelectorAll('tbody tr')
+    let tag=''
+    function filter(){const query=input.value.trim().toLowerCase()
+    for(const r of rows)r.hidden=(tag!==''&&tag!==r.dataset.s)||!r.textContent.toLowerCase().includes(query)}
+    for(const b of buttons)b.onclick=()=>{for(const a of buttons)a.classList.toggle('active',a===b)
+    tag=b.dataset.filter;filter()}
+    input.oninput=filter
+    </script></html>"""
+    path.write_text(html,encoding="utf-8")
