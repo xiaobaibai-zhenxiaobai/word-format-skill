@@ -2,9 +2,9 @@
 
 [中文说明](README.md) · [English guide](README.en.md) · [已知问题 / Known issues](KNOWN_ISSUES.md)
 
-## v0.1.0-beta.1 · 本地候选包 / Unreleased
+## [v0.1.0-beta.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · 2026-12-21 · 预发布版 / Pre-release
 
-这是准备中的首次 Beta。下列变更以最初的本地 v0.1.0 为基线。没有公开发布日期。
+这是首次公开的 Beta 预发布版。下列变更以最初的本地 v0.1.0 为基线。
 
 ### 使用者会看到的变化
 
@@ -17,7 +17,7 @@
 
 ### Changes for users
 
-This is the first Beta candidate. The comparison baseline is the original local v0.1.0 build. No public release date has been set.
+This is the first public Beta. The comparison baseline is the original local v0.1.0 build.
 
 - **Setup and examples.** Added bilingual installation and rollback instructions and an English demo. The CLI and reports identify the tool as `0.1.0-beta.1`.
 - **Formatting safeguards.** Improved handling of unresolved style inheritance, mixed emphasis, template conflicts and protected objects. Scoped checks follow the selected roles and properties. Saved parts and delivery copies are checked.

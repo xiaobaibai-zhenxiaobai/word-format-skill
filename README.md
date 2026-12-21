@@ -1,6 +1,8 @@
 # Word Format Skill · v0.1.0-beta.1
 
-[English](README.en.md) · [安装与升级](INSTALL.md) · [版本记录](CHANGELOG.md) · [已知问题](KNOWN_ISSUES.md) · [反馈](FEEDBACK.md) · [私密安全反馈](SECURITY.md)
+[English](README.en.md) · [安装与升级](INSTALL.md) · [版本记录](CHANGELOG.md) · [已知问题](KNOWN_ISSUES.md) · [反馈](FEEDBACK.md)
+
+[下载预发布版与校验文件](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · [提交普通问题或建议](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [报告安全问题](SECURITY.md)
 
 从一份 Word 模板提取规则，检查另一份文稿，按指定范围生成新的 DOCX 和中英文报告。可直接使用命令行，也可作为 Codex 技能。用本机脚本检查文档结构不需要 Word、账号或网络服务。
 

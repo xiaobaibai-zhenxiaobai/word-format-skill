@@ -1,6 +1,8 @@
 # Word Format Skill · v0.1.0-beta.1
 
-[中文](README.md) · [Install and upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Known issues](KNOWN_ISSUES.md) · [Feedback](FEEDBACK.md) · [Security reporting](SECURITY.md)
+[中文](README.md) · [Install and upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Known issues](KNOWN_ISSUES.md) · [Feedback](FEEDBACK.md)
+
+[Download the pre-release and checksum](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · [Report a bug or suggest a feature](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [Report a security concern](SECURITY.md)
 
 Learn formatting rules from a Word template, check a different document and apply selected changes to a new DOCX. The local CLI and the Codex skill use the same scripts. Checking document structure locally requires no Word installation, account or online service.
 
