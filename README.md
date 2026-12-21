@@ -8,6 +8,36 @@
 
 可以在 [Codex 里直接描述任务](#在-codex-里可以这样说)，也可以运行本地命令行。装好依赖后，命令行提取模板、检查 DOCX 结构和调整常规格式无需安装 Word、登录账号或联网。检查结果可在[中英文离线报告](#如何看报告)中查看。
 
+## 修改前后对比
+
+[公式](#可编辑公式与编号) · [跨页续表](#跨页续表) · [文献跳转](#参考文献跳转) · [双语报告](#双语检查报告) · [查看全部功能](#从你的排版任务开始)
+
+前三组图截自同一份合成测量报告修改前后的桌面 Word 导出校样。色框和箭头是对照标记，文档中没有这些标记。
+
+### 可编辑公式与编号
+
+本章第一条公式原来手写为（1.9）。按章编号后，公式居中，右侧编号和正文引用同时变为（1.1）。分式、横线和下标仍可在 Word 公式编辑器中修改。
+
+![Word 公式修改前后对比。左侧公式靠左且紧跟手写编号，右侧公式居中，编号靠右，与正文中的式（1.1）一致。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/equation-zh.png)
+
+### 跨页续表
+
+第 2 页以 S05 结束。按校样确认从 S06 起拆表后，第 3 页自动补上“续表 1.1”和四列表头，保留全部十行数据。
+
+![表格跨页前后对比。原稿第 3 页只有数据行，修改后同一批数据上方有续表标题和重复的表头，表格采用三线表样式。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/table-zh.png)
+
+### 参考文献跳转
+
+正文最先引用的《网格布点指南》从第 2 条移到第 1 条，手打的序号变为带链接的上标。在 Windows 版 Word 中，按住 Ctrl 单击上标即可跳到文末对应条目。下图用箭头标出第一条链接的目标。
+
+![参考文献按首引顺序重排，正文中的手打序号 2 改成上标 1，箭头指向第一条文献《网格布点指南》。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/references-zh.png)
+
+### 双语检查报告
+
+下面是[“旧书交换记录”示例](#先看一次完整流程)的离线 HTML 报告节选。初检发现 11 处差异，修改后 28 项在范围内通过。两次都搜索 `style.size_pt`，就能对照标题从 12 磅改为 16 磅、正文从 10 磅改为 12 磅的结果。每次检查都提供中英文两个版本。
+
+![中文初检报告显示标题和正文字号不符，英文复查报告显示两者均达到目标值，所有 28 项检查通过。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/reports-zh.png)
+
 ## 从你的排版任务开始
 
 | 你手头的任务 | 可以怎么做 |

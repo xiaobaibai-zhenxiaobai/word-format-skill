@@ -8,6 +8,36 @@
 
 Use the [Codex skill](#prompts-to-try-in-codex) or the local command line. Once dependencies are installed, the CLI can extract rules, audit DOCX structure and apply routine formatting offline without Word or an account. Review the [English or Chinese reports](#read-the-results) in your browser.
 
+## Before and after
+
+[Equations](#editable-equations) · [Continued tables](#continued-tables) · [Citation links](#citation-links) · [Bilingual reports](#bilingual-reports) · [All features](#what-would-you-like-to-do)
+
+The first three comparisons show excerpts from desktop Word exports of the same synthetic measurement report before and after formatting. The colored boxes and arrow are annotations added for this guide.
+
+### Editable equations
+
+The first equation in the chapter had a typed label of (1.9). The equation tool centers the formula, moves its number to the right margin and updates both the label and the reference in the text to (1.1). The fraction, overbar and subscripts remain editable in Word.
+
+![The left-aligned equation and typed number become a centered Word equation with a right-aligned label matching Eq. (1.1) in the text.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/equation-en.png)
+
+### Continued tables
+
+Page 2 ends at S05. After confirming the break at S06 in the proof, we split the table there. Page 3 now starts with “Table 1.1 (continued)” and all four column headings. All ten data rows are preserved.
+
+![The same table across pages 2 and 3, first with unlabeled data on page 3, then with a continuation label, repeated column headings and three-line styling.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/table-en.png)
+
+### Citation links
+
+*Grid Sampling* is cited first, so it moves from entry 2 to entry 1. Typed numbers become linked superscripts. In Word for Windows, Ctrl-click the superscript to jump to its bibliography entry. The arrow shows the first link’s destination.
+
+![The first citation changes from a typed 2 to a superscript 1. The arrow points to Grid Sampling in its new position at the top of the bibliography.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/references-en.png)
+
+### Bilingual reports
+
+These excerpts come from the [Book exchange demo](#try-the-complete-workflow). The audit found 11 mismatches. After editing, all 28 checks passed in scope. Search for `style.size_pt` in both reports to see the heading change from 12 to 16 pt and the body text from 10 to 12 pt. Each run produces both language versions.
+
+![The English audit shows two font-size mismatches. The Chinese recheck shows the heading and body text at their target sizes and 28 checks passed.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/reports-en.png)
+
 ## What would you like to do?
 
 | Task | How it works |
