@@ -1,5 +1,9 @@
 # Word Format Skill · Format and proof Word documents
 
+**v0.1.0-beta.2 is a local candidate.** The download below still points to the published Beta 1. See the [cross-platform guide](references/portable.md) for diagnostics, sample selection, document-bound plans, headers and footers, basic MathML and cover checks.
+
+Review protected front matter and confirm dotted chapter headings before numbering. For LibreOffice, run the [six equation export checks](references/portable.md#libreoffice-math) to catch missing formulas when Math is unavailable.
+
 **Start with a Word template from your university, publisher or team. See where your draft differs, then choose what to change.** Adjust just the size of chapter headings, or plan numbering, captions and cross-references across a whole manuscript. The tool saves a new DOCX and reopens it to check the result.
 
 [中文](README.md) · [Install and upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Known issues](KNOWN_ISSUES.md) · [Feedback](FEEDBACK.md)
@@ -57,7 +61,7 @@ These excerpts come from the [Book exchange demo](#try-the-complete-workflow). T
 | Heading numbers | Turn typed headings such as `Chapter 1` and `1.1` into Word lists and outline levels 1–9. Choose Chinese, English, German, French, Spanish or Italian chapter labels. | Check existing lists, skipped levels and appendix labels. |
 | Sections and page numbers | Use Roman numerals in front matter and restart at 1 in the main text. Set paper size, orientation, margins, chapter headers and page fields by section. Adjust footnote and endnote fonts. | Verify section breaks, inherited headers and first-page settings. Complex headers are preserved. |
 | Figure and table captions | Check for captions below figures and above tables. Number each series by chapter and link mentions such as “see Figure 2.3” to the caption using bookmarks and cross-references. | Resolve duplicate numbers. Moving a caption requires a selected, simple adjacent object. |
-| Equations | Center editable Word equations with right-aligned numbers and link references in the text. Import MathML or a supported subset of LaTeX. | Import needs a local Office conversion stylesheet. Check long equations for overlap with labels. |
+| Equations | Center editable Word equations with right-aligned numbers and link references in the text. Import MathML or a supported subset of LaTeX. | Basic MathML works in portable mode. The default engine needs a local Office stylesheet. Check long equations for overlap with labels. |
 | Tables | Repeat headers, keep rows together, set column widths, align decimals and apply a three-line table style. Create continued tables at confirmed row breaks. | Use simple rectangular tables for restructuring. Check merged cells, nested tables and final page breaks separately. |
 | References | Find duplicates, uncited entries and first-citation order issues. Reorder a numeric bibliography by first use and link superscript citations to their entries. | Confirm citation spans. Handle author–date citations and reference manager fields separately. Verify sources yourself. |
 
@@ -169,7 +173,7 @@ Caption and equation links support chapter-based numbers such as Table 1.2 and E
 
 ### Optional formula and proof examples
 
-Use these commands only with the trusted synthetic example above. The `math` command needs a local Office conversion stylesheet. Rendering requires Windows, PowerShell and desktop Word. You can use `scan` and `compare` with existing PDFs without starting Word.
+Use these commands only with the trusted synthetic example above. The default `math` engine needs a local Office stylesheet. Add `--math-engine portable` for the MathML example without Office. Rendering requires Windows, PowerShell and desktop Word. You can use `scan` and `compare` with existing PDFs without starting Word.
 
 ~~~powershell
 .\.venv\Scripts\python.exe scripts/main.py math artifacts/demo-en/math.docx --slot "{{eq}}" --formula examples/fraction.mml --out outputs/en-math
@@ -192,7 +196,7 @@ The offline pages `report.en.html` and `report.html` link to each other. The Eng
 
 On supported commands, `--strict` returns 0 for a pass and 2 for the other three outcomes. Syntax errors can also return 2, so check for a newly generated report first. Operational failures generally return 1. Without strict mode, a successful run can still report mismatches.
 
-Keep full reports, logs, files, maps and profiles private. For feedback, use the [local draft tool](FEEDBACK.md) with `summary.json`, which contains only the version, verdicts and counts.
+Keep full reports, logs, files, maps and profiles private. For feedback, use the [local draft tool](FEEDBACK.md) with `summary.json`, which contains only the version, verdicts, counts and applicable predefined warning codes.
 
 ## Development
 

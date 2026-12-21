@@ -2,6 +2,10 @@
 
 准备一个可信 DOCX。让占位符单独占据正文顶层的一个普通段落，例如 `{{eq1}}`。该段不能包含书签、域、超链接、图片、批注或换行。允许占位符由几个相邻的文字片段组成。保留原段落属性，段落中的文字替换为一个可编辑的 `m:oMath`。插入与编号分开处理，需要章内编号时再按公式专项设置。
 
+## 基础 MathML 离线模式
+
+没有 Office 时可在 `math` 命令上加 `--math-engine portable`。支持 math、mrow、mi、mn、mo、mtext、mfrac、msqrt、mroot、msub、msup 和 msubsup，仅允许根元素的可选 display="block" 属性。无法识别的结构拒绝转换。请在目标编辑器核查数学含义、字形与布局。以下 Office 样式表要求适用于默认模式。
+
 ## 转换要求
 
 - MathML 接受 .mml、.mathml、.xml，采用显示型 MathML，命名空间必须正确。不处理网页、内容型 MathML、混合注释、外部资源、脚本、实体声明或多条公式。文件上限 64 KiB，最多 2000 个元素，层级上限 64。

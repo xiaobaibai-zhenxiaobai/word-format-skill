@@ -1,7 +1,9 @@
 """Paragraph roles. Only direct children of w:body are indexed."""
 import re
+from itertools import islice
 from .package import W, M
-from .conventions import REFERENCE_HEADINGS, TABLE_LABEL, FIG_LABEL
+from .conventions import (REFERENCE_HEADINGS, TABLE_LABEL, FIG_LABEL, cover_label,
+                          IDENTITY, CHAPTER, CHAPTER_PREFIX, QUANTITY)
 
 TITLES = {"摘要":"zh-title", "中文摘要":"zh-title", "abstract":"en-title",
           "英文摘要":"en-title", "目录":"toc-title", "contents":"toc-title",
@@ -28,6 +30,111 @@ def text(p):
     return "".join(t.text or "" for t in p.iter(W+"t")).strip()
 
 
+_FORM = re.compile(r"课程说明|签字|签名|评阅意见|评语|评分表|填写要求|^signature\b|^evaluation\s+form\b",re.I)
+_CHAPTER_TITLE = re.compile(r"^(第\s*[一二三四五六七八九十百零〇两0-9]+\s*章|chapter\s+[0-9IVX]+\b)",re.I)
+_REPORT_FIELDS = (
+    {"报告题目","报告标题","报告名称","reporttitle"},
+    {"编制单位","编制部门","preparedby"},
+    {"日期","编制日期","报告日期","date","reportdate"},
+)
+
+
+def _chapter_title(t):
+    return len(t)<90 and not re.search(r"[。！？；]",t) and (_CHAPTER_TITLE.match(t) or CHAPTER_PREFIX.match(t))
+
+
+def _front_end(body, ps, styles, names, by_id, by_style):
+    """Look for a cluster of fields first. Table cells never consume paragraph IDs."""
+    def boundary(i,p,t):
+        name = names[i-1]
+        role = by_id.get(str(i),by_style.get(name))
+        if role:
+            return role=="h1" or role in TITLES.values()
+        if not t or cover_label(t):
+            return False
+        if key(t) in TITLES or _chapter_title(t):
+            return True
+        if _FORM.search(t):
+            return False
+        match = HEADING.fullmatch(key(name))
+        return (styles.level(p)==1
+                or (match and match[1]=="1" and styles.outline(p) is None))
+
+    labels = set()
+    last = count = 0
+    business_end = None
+    report_fields = set()
+    before_chapter = True
+    form = False
+    for block in body[:64]:
+        if block.tag == W+"p":
+            count += 1
+            line = text(block)
+            if boundary(count,block,line):
+                if len(labels)>=2:
+                    break
+                # Cover titles may use Heading 1. A numbered chapter, abstract
+                # or explicitly mapped heading is stronger evidence of body text.
+                if (_chapter_title(line) or key(line) in TITLES or
+                        by_id.get(str(count),by_style.get(names[count-1]))):
+                    before_chapter = False
+            candidates = [block]
+        elif block.tag == W+"tbl":
+            candidates = islice(block.iter(W+"p"), 40)
+        else:
+            continue
+        for p in candidates:
+            t = text(p)
+            form = form or bool(len(t)<75 and _FORM.search(t))
+            label = cover_label(t)
+            if label:
+                labels.add(label)
+                last = count
+                if before_chapter and count<=10:
+                    # Count distinct categories, not two synonyms for one field.
+                    # A third category can extend a two-field cover.
+                    for k,group in enumerate(_REPORT_FIELDS):
+                        if label in group and k not in report_fields:
+                            report_fields.add(k)
+                            if len(report_fields)>=2:
+                                business_end = count
+        if count>=32:
+            break
+    if (len(labels)<(2 if form else 3) or
+            not labels.intersection(IDENTITY | {"课程名称","指导教师","任课教师","指导老师"})):
+        if business_end is not None:
+            # An unsectioned business report still has body content. Stop at
+            # the initial title/author/date block, not the end of the file.
+            for i in range(business_end+1,len(ps)+1):
+                t = text(ps[i-1])
+                if t:
+                    if boundary(i,ps[i-1],t):
+                        return i-1, None
+                    return business_end, i
+            return business_end, business_end if len(report_fields)==2 else None
+        return 0, None
+    # A cover title can itself use Heading 1. Look beyond the fields. An
+    # ambiguous first numbered line may extend protection, never activate SEQ.
+    possible = None
+    for i in range(last+1,len(ps)+1):
+        p, name = ps[i-1], names[i-1]
+        t = text(p)
+        role = by_id.get(str(i), by_style.get(name))
+        if boundary(i,p,t):
+            return i-1, None
+        if len(t)<75 and _FORM.search(t):
+            possible = None
+            continue
+        m = CHAPTER.match(t)
+        if (possible is None and m and m[2] and len(m[2])<=3 and int(m[2])==1 and len(t)<60 and
+                t[m.end():] and not QUANTITY.match(t[m.end():]) and not styles.list_info(p)
+                and not re.search(r"[。！？；!?;]",t) and not role):
+            possible = i
+    if possible:
+        return possible-1, possible
+    return len(ps), min(last+1,len(ps))
+
+
 def classify(root, styles, mapping=None):
     mapping = mapping or {}
     if not isinstance(mapping,dict) or set(mapping) - {"paragraphs","styles","source_sha256","protect_through"}:
@@ -44,15 +151,9 @@ def classify(root, styles, mapping=None):
     if set(by_id)-{str(i) for i in range(1,len(ps)+1)}:
         raise ValueError("映射段号超出范围或不是从 1 开始的十进制编号")
     names = [styles.name(p) or "" for p in ps]
-    markers = [key(text(p)) for p in ps[:25]]
-    if not protected and sum(any(t.startswith(label) for t in markers)
-                             for label in ("课程名称","学生姓名","学号","任课教师","专业班级","指导教师","学生学号"))>=3:
-        last = max(i for i,t in enumerate(markers,1) if t.startswith(
-            ("课程名称","学生姓名","学号","任课教师","专业班级","指导教师","学生学号")))
-        protected = next((i-1 for i,t in enumerate(markers,1) if i>last and
-                          (t in TITLES or t in ("课程说明","报告正文","前言") or re.match(r"第.+章",t))),last)
-        if protected<len(markers) and re.fullmatch(r"\d{4}年.*月制?",markers[protected]):
-            protected += 1
+    uncertain = None
+    if not protected and ps:
+        protected, uncertain = _front_end(root.find(W+"body"), ps, styles, names, by_id, by_style)
     if set(by_style)-set(names):
         raise ValueError("映射中的样式名在正文顶层未出现，请先 inspect")
     def detect(p,name,t):
@@ -75,7 +176,7 @@ def classify(root, styles, mapping=None):
         m = HEADING.fullmatch(s)
         if m and styles.outline(p) is None:
             return "h"+m[1]
-        if len(t)<90 and not re.search(r"[。！？；]", t) and re.match(r"^(第\s*[一二三四五六七八九十百零〇两0-9]+\s*章|chapter\s+[0-9IVX]+\b)", t, re.I):
+        if _chapter_title(t):
             return "h1"
         if zone=="ref" or s in ("bibliography","参考文献条目"):
             return "ref"
@@ -99,7 +200,7 @@ def classify(root, styles, mapping=None):
         if m and not UNIT.match(m[2]) and len(t)<75 and not re.search("[。！？；]",t):
             notices.append((i,"纯数字前缀也可能是版本号，候选 h"+str(m[1].count(".")+1)+"，请显式映射"))
             return "skip"
-        if (len(t)<60 and re.match(r"^(?:[一二三四五六七八九十]+、|[（(][一二三四五六七八九十]+[)）]|\d{1,2}(?:\s+|[、.]\s+))",t)
+        if (len(t)<60 and re.match(r"^(?:[一二三四五六七八九十]+、|[（(][一二三四五六七八九十]+[)）]|\d{1,3}(?:\s+|[、.．](?=\s|[\u3400-\u9fff]|$)))",t)
                 and not re.search("[。；！？]",t)):
             notices.append((i,"可能是标题或列表，请显式指定角色"))
             return "skip"
@@ -111,6 +212,8 @@ def classify(root, styles, mapping=None):
 
     zone = "main"
     rows, notices = [], []
+    if uncertain:
+        notices.append((uncertain,"前置页边界待确认，请映射首章为 h1 或指定 protect_through"))
     for i, (p,name) in enumerate(zip(ps,names),1):
         t = text(p)
         if styles.incomplete(p):

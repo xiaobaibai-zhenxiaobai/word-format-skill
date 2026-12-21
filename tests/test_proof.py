@@ -45,6 +45,14 @@ class ProofTest(unittest.TestCase):
         self.a, self.b = Path(t.name)/"a.pdf", Path(t.name)/"b.pdf"
         write_pdf(self.a, [sample()])
 
+    def test_punctuation_on_same_baseline_is_not_an_orphan(self):
+        write_pdf(self.a,["BT /F 16 Tf 70 90 Td (Finished.) Tj ET"])
+        self.assertNotIn("VIS.tail",{r["code"] for r in proof.scan_pdf(self.a)})
+
+    def test_actual_short_last_line_is_still_flagged(self):
+        write_pdf(self.a,["BT /F 16 Tf 70 130 Td (Finished) Tj 0 -40 Td (A.) Tj ET"])
+        self.assertIn("VIS.tail",{r["code"] for r in proof.scan_pdf(self.a)})
+
     def test_ordinary(self):
         self.assertEqual([x["status"] for x in proof.scan_pdf(self.a)], ["通过"])
 

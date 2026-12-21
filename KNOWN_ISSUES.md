@@ -2,6 +2,20 @@
 
 [中文说明](README.md) · [English guide](README.en.md) · [反馈 / Feedback](FEEDBACK.md)
 
+## v0.1.0-beta.2 本地候选版 · Unreleased
+
+无章商务报告需确认报告题目、编制单位和日期是否集中在开头。识别到其中两类即可保护。只有一类字段、值分行或署名另起一页时请显式指定前置页范围。页底孤立数字可能被当作页码，请核对实际表格和数字结果。旧式扁平计划与缺摘要的新版计划处理方式不同，见[计划格式](references/portable.md)。PDF 的绘制顺序、越界线和预期字体检查仅提示部分风险。单元格内部截断、透明蒙版及逐字字体替代仍需人工检查，详见[校样说明](references/proof.md)。
+
+Confirm the boundary of unsectioned business reports, especially with a single field category, values on separate lines or extra signatures. Review isolated numbers at the bottom of the page since they can look like page numbers. Check the [plan format](references/portable.md). PDF flags cannot reliably establish whether content was clipped inside cells, masked or rendered using an unintended font for individual glyphs.
+
+前置页识别依赖文档开头的字段组合，不能从 DOCX 还原所有物理分页。务必检查 `inspect` 给出的正文起点和被跳过的段落。扫描版、非标准标签、多列或断行字段仍可能漏检。缺少 LibreOffice Math 时公式可能在导出后消失。请运行[导出对照](references/portable.md#libreoffice-math)，并人工核实数学含义。
+
+Cover detection uses early field clusters. Inspect the boundary and skipped paragraphs before applying styles. Scans, unusual labels and split or multi-column fields may be missed. Without LibreOffice Math, equations can disappear on export. Use the [export probe](references/portable.md#libreoffice-math) and review the actual notation.
+
+本次在 Windows 和 WSL2 的 Ubuntu 22.04 上用合成材料测试。未核实 Ubuntu 24.04 原机、LibreOffice 实际分页、macOS 和 WPS。旧专项计划没有文档摘要，请优先用新计划和 `--require-bound-plan`。封面检查基于标签与横线，不能判断源文件下划线属性或是否刻意换页。详见[跨平台指南](references/portable.md)。
+
+Synthetic cases ran on Windows and Ubuntu 22.04 under WSL2. Native Ubuntu 24.04, LibreOffice pagination, macOS and WPS remain unverified. Legacy plans cannot detect stale coordinates. Use `--require-bound-plan` and review cover warnings visually.
+
 ## v0.1.0-beta.1 的适用范围
 
 本轮验收以 Windows 上的 Python 3.11、3.12 和本机桌面 Word 为主。只读结构验证与在目标电脑上重开、分页和打印的结果可能不同。其他 Python 版本、macOS、Linux、WPS 和海外语言版 Office 仍需当地复测。

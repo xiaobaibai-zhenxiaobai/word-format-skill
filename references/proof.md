@@ -2,14 +2,28 @@
 
 先保留定稿及其哈希，分别从需要验收的应用导出同一版本的 PDF。记录软件版本、操作系统和字体环境。不要用同一 PDF 的两份拷贝充当两套软件的结果。只有文件本身时，报告结论限于这两份校样。
 
+前两页的常见封面字段会触发拆页筛查。填写线有明确要求时可加 `scan --expect-cover-lines`。见[适用条件](portable.md)。
+
 ## 本地 PDF 检查
 
 安装 pypdfium2 5.x、Pillow 和 numpy。以下示例在项目根目录运行，实际文件名按需替换。输出目录必须尚不存在。
 
 ```text
 python scripts/main.py scan word.pdf --out scan-report
+python scripts/main.py scan word.pdf --expect-font SimSun --expect-font TimesNewRomanPSMT --out font-report
 python scripts/main.py compare word.pdf wps.pdf --out compare-report --strict
 ```
+
+### 识别范围与人工核对
+
+- `VIS.tail` 查找靠近页底的短行。靠近底边、与上一行有明显间隔、位于中间或左右页边的独立数字可能是页码。检查末行时会先排除该数字，再核对上一行。紧跟正文的数字、非数字短行仍需复核。请人工确认页底独立的数字结果和特殊页码样式。
+- `VIS.tail` checks the last body line above a likely page number. An isolated number near the bottom center or either margin can be a footer. Check isolated numeric results and unusual page numbering manually.
+
+- `VIS.overlap` 根据绘制顺序查找后绘制的图像或实心填充区域是否覆盖先前文字对象的中心。背景图、透明图、图像留白以及刻意叠放都需结合校样判断。不能判断每个字的可读性。
+- `VIS.grid_edge` 发现两条以上不同位置的平行细长线越过页面裁剪框。请查看表格是否缺边或少列。装饰线也可能触发。单元格内部截字、无边框表格和跨页行拆分需要另查。
+- `VIS.font` 仅在指定 `--expect-font` 时出现，按命令中的顺序编号。使用目标 PDF 的 BaseFont 名称，忽略六字母子集前缀、空格和大小写。全稿任一页出现即可匹配。不读取本机字体库，也不根据系统回退字体推断原字体。未检出时需检查替代、别名和文字转曲。没有可读字体名时返回未实测。字体出现在文档里并不能证明每个字都用了目标字体。
+
+以上是对页面直接对象的筛查。嵌套表单、扫描文字或特殊绘制方式可能漏检。仅在两套校样间比较字体集合时，可另用 `compare`。
 
 脚本集成时可直接读取检查项列表。
 

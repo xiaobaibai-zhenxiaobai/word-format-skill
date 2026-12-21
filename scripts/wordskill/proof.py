@@ -3,6 +3,7 @@ No manuscript strings from the PDF are included in findings.
 """
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import json
 import math
@@ -13,6 +14,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+
+from .conventions import cover_label, IDENTITY
 
 
 def _record(module, code, location, status, actual, expected, detail="", **meta):
@@ -64,20 +67,103 @@ def _raster(page):
         return np.array(bitmap.to_pil().convert("RGB"), dtype=np.uint8, copy=True)
 
 
-def _inspect(page, compare=False):
+def _font_key(name):
+    # Compare PDF BaseFont names, not PDFium's local fallback family name.
+    return "".join(re.sub(r"^[A-Z]{6}\+", "", name).split()).casefold()
+
+
+def _object_risks(page, shape, *, compare, collect_fonts):
+    """Inspect direct objects in paint order. Bounds are clues, not proof of clipping."""
+    pdf,np = _libraries()
+    api = pdf.raw
+    left,bottom,right,top = page.get_bbox()
+    height,width = shape
+    sx,sy = width/max(1,right-left),height/max(1,top-bottom)
+    horizontal,vertical = set(),set()
+    seen = None
+    images = outside = unreadable = 0
+    fonts = set()
+    overlap = False
+    for obj in page.get_objects(max_depth=1):
+        kind = obj.type
+        if kind == api.FPDF_PAGEOBJ_TEXT:
+            if compare or collect_fonts:
+                try:
+                    font = obj.get_font()
+                    name = font.get_base_name()
+                    if compare and not name:
+                        name = font.get_family_name()
+                    if name:
+                        fonts.add(_font_key(name))
+                    else:
+                        unreadable += 1
+                except (AttributeError,ValueError,pdf.PdfiumError):
+                    unreadable += 1
+            if compare or overlap or api.FPDFTextObj_GetTextRenderMode(obj) in (3,7):
+                continue
+        elif kind != api.FPDF_PAGEOBJ_IMAGE and (compare or kind != api.FPDF_PAGEOBJ_PATH):
+            continue
+        try:
+            l,b,r,t = obj.get_bounds()
+        except (ValueError,pdf.PdfiumError):
+            unreadable += 1
+            continue
+        if not all(math.isfinite(v) for v in (l,b,r,t)):
+            unreadable += 1
+            continue
+        w,h = r-l,t-b
+        if kind == api.FPDF_PAGEOBJ_TEXT:
+            if w>=3 and h>=4 and left<(l+r)/2<right and bottom<(b+t)/2<top:
+                if seen is None:
+                    seen = np.zeros(shape,dtype=bool)
+                x,y = int(((l+r)/2-left)*sx),int((top-(b+t)/2)*sy)
+                seen[min(y,height-1),min(x,width-1)] = True
+            continue
+        if kind == api.FPDF_PAGEOBJ_IMAGE:
+            images += int(w>24 and h>20)
+            outside += int(l<left-1 or b<bottom-1 or r>right+1 or t>top+1)
+        else:
+            # Parallel rules that cross a crop edge at distinct positions.
+            if (w>=36 and 0<=h<=3 and bottom<b<top and
+                    (l<left-1<r or l<right+1<r)):
+                horizontal.add(round((b+t)/2))
+            if (h>=36 and 0<=w<=3 and left<l<right and
+                    (b<bottom-1<t or b<top+1<t)):
+                vertical.add(round((l+r)/2))
+            if w<18 or h<10 or seen is None or overlap or api.FPDFPath_CountSegments(obj)!=5:
+                continue
+            fill,stroke = ctypes.c_int(),ctypes.c_int()
+            rgba = [ctypes.c_uint() for _ in range(4)]
+            if (not api.FPDFPath_GetDrawMode(obj,ctypes.byref(fill),ctypes.byref(stroke))
+                    or fill.value==api.FPDF_FILLMODE_NONE
+                    or not api.FPDFPageObj_GetFillColor(obj,*(ctypes.byref(c) for c in rgba))
+                    or rgba[-1].value!=255):
+                continue
+        if seen is not None and not overlap and w>=18 and h>=10:
+            # Exclude touches along an object's edge. An image painted before
+            # text cannot obscure it. Ignore out-of-page and empty slices.
+            x0,x1 = max(0,int((l+1-left)*sx)),min(width,int((r-1-left)*sx))
+            y0,y1 = max(0,int((top-t+1)*sy)),min(height,int((top-b-1)*sy))
+            if x1>x0 and y1>y0 and seen[y0:y1,x0:x1].any():
+                overlap = True
+    return images,outside,unreadable,fonts,overlap,max(len(horizontal),len(vertical))>=2
+
+
+def _inspect(page, compare=False, *, collect_fonts=False):
     """Page-local data only. Skip location heuristics for rotated pages."""
     pdf, _ = _libraries()
     raster = _raster(page)
     left, bottom, right, top = page.get_bbox()
     w, h = page.get_size()
     rotated = bool(page.get_rotation())
-    out, images, unreadable = 0, 0, 0
-    fonts, points, rows = set(), [], {}
+    out, unreadable = 0, 0
+    points, rows = [], {}
     with closing(page.get_textpage()) as tp:
         n = tp.count_chars()
         if n > 60000:
             raise ValueError("单页超过六万字符，请拆分或简化校样后再检查。")
         text = re.sub(r"\s+", "", tp.get_text_bounded())
+        origin_x, origin_y = ctypes.c_double(), ctypes.c_double()
         for i in range(n):
             value = pdf.raw.FPDFText_GetUnicode(tp, i)
             if not value or value > 0x10FFFF or chr(value).isspace():
@@ -95,31 +181,39 @@ def _inspect(page, compare=False):
             if compare:
                 points.append((value, x, y))
             if not rotated and .09*h < y < .92*h:
-                rows.setdefault(round(y), []).append((x, chr(value)))
-    for obj in page.get_objects(filter=[pdf.raw.FPDF_PAGEOBJ_IMAGE], max_depth=1):
-        l, b, r, t = obj.get_bounds()
-        if r-l > 24 and t-b > 20:
-            images += 1
-        if l < left - 1 or b < bottom - 1 or r > right + 1 or t > top + 1:
-            out += 1
-    if compare:
-        for obj in page.get_objects(filter=[pdf.raw.FPDF_PAGEOBJ_TEXT], max_depth=1):
-            try:
-                font = obj.get_font()
-                name = font.get_base_name() or font.get_family_name()
-                if name:
-                    fonts.add(re.sub(r"^[A-Z]{6}\+", "", name).casefold())
-            except (AttributeError, ValueError, pdf.PdfiumError):
-                unreadable += 1
+                # A full stop can sit more than four points below a glyph's
+                # centre. Group by text baseline, retaining ink coordinates for QA.
+                baseline = y
+                if (pdf.raw.FPDFText_GetCharOrigin(tp,i,ctypes.byref(origin_x),ctypes.byref(origin_y))
+                        and math.isfinite(origin_y.value) and abs(top-origin_y.value-y)<=max(12,t-b)):
+                    baseline = top-origin_y.value
+                rows.setdefault(round(baseline), []).append((x, chr(value), y))
+    images,edge,unknown,fonts,overlap,grid = _object_risks(
+        page,raster.shape[:2],compare=compare,collect_fonts=collect_fonts)
+    out += edge
+    unreadable += unknown
     groups = []
     for y in sorted(rows):
         if not groups or y-groups[-1][0] > 4:
             groups.append((y, list(rows[y])))
         else:
             groups[-1][1].extend(rows[y])
-    lines = [(y, "".join(c for _, c in sorted(row))) for y, row in groups]
+    lines = [(round(sum(item[2] for item in row)/len(row)),
+              "".join(c for _,c,_ in sorted(row))) for _,row in groups]
+    # A low, isolated number at a usual folio position can otherwise mask
+    # a genuine short line immediately above it. Keep all ink and text.
+    footer_number = False
+    if len(lines)>=2:
+        y,line = lines[-1]
+        if (y>=.875*h and y-lines[-2][0]>=max(20,.035*h)
+                and re.fullmatch(r"\d{1,4}",line)):
+            xs = [x for x,_,_ in groups[-1][1]]
+            center = (min(xs)+max(xs))/2
+            footer_number = (max(xs)-min(xs)<=.08*w and
+                             (abs(center-.5*w)<=.06*w or center<=.18*w or center>=.82*w))
     return dict(size=(w,h), raster=raster, text=text, points=points, fonts=fonts,
-                lines=lines, out=out, images=images, unreadable=unreadable,
+                footer_number=footer_number,
+                lines=lines, out=out, images=images, unreadable=unreadable, overlap=overlap, grid=grid,
                 rotation=page.get_rotation())
 
 
@@ -130,10 +224,37 @@ _TITLE = re.compile(r"^(?:第[一二三四五六七八九十百〇零\d]+[章节
                     r"(?:Chapter|Table)\d+)", re.I)
 
 
-def scan_pdf(path: Path) -> list[dict]:
+def _cover_rows(data,ink):
+    """Count likely front-page labels and nearby long horizontal strokes, never retain their text."""
+    if data["rotation"]:
+        return set(),0
+    h,w=ink.shape
+    span=max(12,round(55*w/data["size"][0]))
+    seen=set()
+    ruled=0
+    for y,line in data["lines"]:
+        key=cover_label(line)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        scale=h/data["size"][1]
+        strip=ink[max(0,int((y-2)*scale)):min(h,int((y+18)*scale))]
+        if "____" in line or any(b"\x01"*span in row.tobytes() for row in strip):
+            ruled+=1
+    return seen,ruled
+
+
+def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=()) -> list[dict]:
     """Flag visual risks per physical page; this is not a manual review."""
     _, np = _libraries()
     records, prev_images = [], 0
+    first_labels,first_ruled=set(),0
+    cover_checked=False
+    if (not isinstance(expect_fonts,(list,tuple)) or
+            any(not isinstance(n,str) or not _font_key(n) for n in expect_fonts)):
+        raise ValueError("请提供非空字体名称 / Expected a non-empty PDF font name.")
+    expected = [_font_key(n) for n in expect_fonts]
+    observed = set()
     with _pdf(path) as doc:
         for idx in range(len(doc)):
             page_no, start = idx+1, len(records)
@@ -142,11 +263,41 @@ def scan_pdf(path: Path) -> list[dict]:
                 records.append(_record("visual-qa", "VIS."+code, f"第 {page_no} 页",
                                        status, actual, expected, detail, page=page_no))
             with closing(doc[idx]) as page:
-                data = _inspect(page)
+                data = _inspect(page,collect_fonts=bool(expected))
+            observed.update(data["fonts"])
             text, rows, images = data["text"], data["lines"], data["images"]
+            if data["footer_number"]:
+                rows = rows[:-1]
             ink = data["raster"].min(axis=2) < 238
             height = ink.shape[0]
             inside = ink[int(height*.09):int(height*.92)]
+            if page_no<=2:
+                labels,ruled=_cover_rows(data,ink)
+                if page_no==1:
+                    first_labels,first_ruled=labels,ruled
+                combined = first_labels | labels
+                # A single distinct identity or supervisor field can spill onto
+                # page two. Require a strong first page and an explicit form check.
+                spill=(expect_cover_lines and len(first_labels)>=3 and bool(first_labels & IDENTITY)
+                       and bool((labels-first_labels) & (IDENTITY | {
+                           "指导教师","任课教师","指导老师","专业班级","instructor","supervisor"})))
+                split=(page_no==2 and len(first_labels)>=2 and len(labels-first_labels)>=2
+                       and (len(combined)>=5 or (len(combined)>=4 and bool(combined & IDENTITY))))
+                split = split or (page_no==2 and spill)
+                if split:
+                    flag("cover_split","前两页均有不同的封面字段","确认封面是否应为单页",
+                         "请对照前两页与模板，排除有意分开的登记页。")
+                if (page_no==1 and len(labels)>=2) or split:
+                    cover_checked=True
+                    if (expect_cover_lines and ruled<len(labels)) or (split and first_ruled>=2 and not ruled):
+                        flag("cover_lines","封面字段附近未检出预期长横线","确认填写线是否完整",
+                             "只检查可见长横线，无法判定源文件的下划线属性。")
+            if data["overlap"]:
+                flag("overlap","前景图像或填充区域与文字重叠","核对文字是否被遮挡",
+                     "按绘制顺序和对象边界筛查，透明图像或装饰也可能触发。")
+            if data["grid"]:
+                flag("grid_edge","多条平行线超出页面裁剪框","核对表格边缘和单元格内容是否完整",
+                     "仅检查越界线条，装饰线或有意出血也可能触发。")
             if data["out"]:
                 flag("edge", f'{data["out"]} 处文字或图像超出裁剪框',
                      "实际内容完整可见", "出血和有意裁剪也会触发。")
@@ -181,6 +332,16 @@ def scan_pdf(path: Path) -> list[dict]:
                 flag("page", f"{len(rows)} 个文字行组，{images} 幅较大图片",
                      "未命中自动筛查条件", "仍需目视复核遮挡、图表细节和分页。", "通过")
             prev_images = images
+    for index,name in enumerate(expected,1):
+        found = name in observed
+        records.append(_record("visual-qa","VIS.font","全文",
+                               "通过" if found else "待复核" if observed else "未实测",
+                               "检出指定字体" if found else "未检出指定字体" if observed else "未读取到字体名",
+                               f"预期字体 #{index}",
+                               "按参数顺序核对 PDF 字体名。别名、转曲或字体替换均可能导致差异。"))
+    if expect_cover_lines and not cover_checked:
+        records.append(_record("visual-qa","VIS.cover_unknown","第 1 页","未实测",
+                               "未定位足够的封面字段","手工核对封面填写线"))
     return records
 
 
@@ -295,7 +456,7 @@ def _preflight(parts, root):
             raise ValueError("文档可能含外部数据或宏调用域，禁止自动打开。")
 
 
-def _word_exited(pid, created, wait_ms=5000):
+def _word_exited(pid, created, wait_ms=15000):
     """Read-only process handle. PID reuse must not implicate another session."""
     import ctypes as ct
     from ctypes import wintypes as win

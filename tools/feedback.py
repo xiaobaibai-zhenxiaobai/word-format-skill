@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from wordskill import __version__
-from wordskill.report_en import STATUS, VERDICT
+from wordskill.report_en import STATUS, VERDICT, WARNINGS
 
 TOPICS = {
     "install": ("安装与升级", "Installation and upgrades"),
@@ -39,8 +39,13 @@ def load_summary(path):
     if len(data)>8192:
         raise ValueError("Summary too large")
     s=json.loads(data.decode("utf-8-sig"),object_pairs_hook=unique_pairs)
-    if not isinstance(s,dict) or set(s)!={"version","zh","en"} or s["version"]!=__version__:
+    if (not isinstance(s,dict) or set(s)-{"warning_codes"}!={"version","zh","en"}
+            or s["version"]!=__version__):
         raise ValueError("Use a summary created with this version")
+    codes=s.get("warning_codes",[])
+    if (not isinstance(codes,list) or not all(isinstance(k,str) and k in WARNINGS for k in codes)
+            or len(codes)!=len(set(codes))):
+        raise ValueError("Unexpected warning codes")
     for lang in ("zh","en"):
         row=s[lang]
         if (not isinstance(row,dict) or set(row)!={"verdict","summary","change_count"}
@@ -68,9 +73,11 @@ def draft(language,topic,summary=None):
               "Do not post vulnerability or privacy incident details publicly. Read SECURITY.md in the package first."),"",
            f"- {os_name} · Python {sys.version_info.major}.{sys.version_info.minor}"]
     if summary:
-        info=load_summary(summary)[language]
+        data=load_summary(summary)
+        info=data[language]
         lines.append("- "+info["verdict"]+" · "+str(info["change_count"])+tr(" 处修改"," changes"))
         lines.extend(f"- {label} × {n}" for label,n in sorted(info["summary"].items()))
+        lines.extend("- "+code for code in data.get("warning_codes",[]))
     lines.extend(["","## "+tr("复现信息","Reproduction"),"",
                   "- "+tr("使用的命令、语言及办公软件版本","Command, language and office suite version"),
                   "- "+tr("最小合成示例与复现步骤","Smallest synthetic example and steps"),

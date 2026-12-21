@@ -143,8 +143,16 @@ def run(parts,root,rows,options,emit):
         if not safe and not already:reason='本章存在受保护公式或已有序列，整组保留以免 Word 刷新后重号'
         issue(emit,'equations.layout',i,p,'已设双制表位' if ok else '未确认双制表位',
               '公式居中，编号右齐','已修复' if fix else '通过' if ok else '待复核',reason,'（'+expected+'）')
+        if bm:
+            detail='书签 '+bm
+        elif already:
+            detail='保留已有编号域，未识别到唯一的公式书签'
+        elif safe and not apply:
+            detail='只读检查保留手打编号，不创建书签。请核对编号和写入授权。'
+        else:
+            detail=reason
         issue(emit,'equations.sequence',i,p,present,expected,'已修复' if fix else '通过' if present==expected and already else '待复核',
-              ('书签 '+bm if bm else reason if not allowed else '未新建书签'),'（'+expected+'）')
+              detail,'（'+expected+'）')
         targets[i]=('Eq',expected,bm)
     for (kind,chapter,n),ids in old.items():
         if len(ids)>1:

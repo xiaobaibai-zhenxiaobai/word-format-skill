@@ -17,7 +17,7 @@ py -3.11 tools/feedback.py --language zh --topic install --out setup-zh.md
 .\.venv\Scripts\python.exe tools/feedback.py --language zh --topic format --summary outputs/zh-after/summary.json --out feedback-zh.md
 ~~~
 
-`--topic` 可选 install 安装、template 模板、format 格式或内容、native 原生专项、proof 校样、report 报告、idea 建议。草稿记录工具版本、系统家族和 Python 主次版本。可选输入只接受本版本的 `summary.json`，只带入预设结论和计数，不会读取旁边的文稿、报告或日志。分享前检查所有字段。
+`--topic` 可选 install 安装、template 模板、format 格式或内容、native 原生专项、proof 校样、report 报告、idea 建议。草稿记录工具版本、系统家族和 Python 主次版本。可选输入只接受本版本的 `summary.json`，只带入预设结论、计数和固定风险代码，不会读取旁边的文稿、报告或日志。分享前检查所有字段。
 
 ### 没装好 Python 也可以手填
 
@@ -44,7 +44,7 @@ py -3.11 tools/feedback.py --language en --topic install --out setup-en.md
 .\.venv\Scripts\python.exe tools/feedback.py --language en --topic format --summary outputs/en-after/summary.json --out feedback-en.md
 ~~~
 
-Choose a topic from install, template, format, native, proof, report or idea. Drafts include the tool version, operating system family and Python major and minor version. The optional input accepts only this version's `summary.json`. It imports predefined outcomes and counts only. The tool does not open adjacent documents, reports or logs. Review all fields before sharing.
+Choose a topic from install, template, format, native, proof, report or idea. Drafts include the tool version, operating system family and Python major and minor version. The optional input accepts only this version's `summary.json`. It imports only predefined outcomes, counts and fixed warning codes. The tool does not open adjacent documents, reports or logs. Review all fields before sharing.
 
 ### Manual template for systems without Python
 

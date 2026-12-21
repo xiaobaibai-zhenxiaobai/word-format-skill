@@ -1,6 +1,6 @@
 """One explicit, unique text paragraph -> one editable native Office equation.
 
-Requires a locally installed, trusted MML2OMML.XSL. Never invokes TeX, a
+Office mode requires a trusted local MML2OMML.XSL. Neither mode invokes TeX, a
 shell or a network client. Source expressions cannot select a stylesheet.
 """
 from __future__ import annotations
@@ -9,6 +9,7 @@ from copy import deepcopy
 import os
 from pathlib import Path
 import re
+import shutil
 
 from lxml import etree as ET
 
@@ -33,6 +34,25 @@ _RISK = re.compile(
     r"(?![a-zA-Z])", re.I)
 
 
+def libreoffice_math():
+    """Read files beside the PATH launcher. Never execute it or return local paths."""
+    launcher = shutil.which("soffice") or shutil.which("libreoffice")
+    if not launcher:
+        return "not_found"
+    try:
+        program = Path(launcher).resolve(strict=True).parent
+        if not any((program/n).is_file() for n in ("soffice.bin","soffice.exe")):
+            return "unknown"
+        # Linux distributions commonly package Writer and Math separately.
+        if (program/"libsmlo.so").is_file() or (program/"smlo.dll").is_file():
+            return "component_found"
+        if (program/"libswlo.so").is_file() or (program/"swlo.dll").is_file():
+            return "component_missing"
+    except (OSError,RuntimeError):
+        pass
+    return "unknown"
+
+
 def _stylesheet():
     override = os.environ.get("WORDSKILL_MML2OMML_XSL")
     if override:
@@ -50,7 +70,7 @@ def _stylesheet():
                 path = folder / version / "MML2OMML.XSL"
                 if path.is_file():
                     return path
-    raise RuntimeError("缺少本地 Office 的 MML2OMML.XSL。请配置可信安装路径，或直接在 Word 中插入原生公式。")
+    raise RuntimeError("缺少本地 Office 的 MML2OMML.XSL。请配置可信安装路径，或选用 --math-engine portable 处理基础 MathML。")
 
 
 def _parse_source(source):
@@ -106,6 +126,54 @@ def _parse_source(source):
     return math, source_type
 
 
+def _portable(math):
+    """Translate a small presentation-MathML grammar. Reject unsupported notation rather than dropping it."""
+    result=ET.Element(M+"oMath",nsmap={"m":M[1:-1]})
+    structures={
+        "mfrac":("f",("num","den")), "msup":("sSup",("e","sup")),
+        "msub":("sSub",("e","sub")), "msubsup":("sSubSup",("e","sub","sup")),
+    }
+    def emit(src,dst):
+        tag=ET.QName(src).localname
+        if src.attrib and not (tag=="math" and dict(src.attrib)=={"display":"block"}):
+            raise ValueError("portable 模式不支持该 MathML 属性 / Unsupported MathML attribute")
+        if tag in ("math","mrow","msqrt","mroot") and not len(src):
+            raise ValueError("MathML 空表达式 / Empty expression")
+        if tag in ("math","mrow"):
+            for child in src:
+                emit(child,dst)
+        elif tag in ("mi","mn","mo","mtext"):
+            val=src.text or ""
+            if not val.strip() or any(c in val for c in "\r\n\t") or val!=val.strip():
+                raise ValueError("portable 模式不支持空白标记 / Unsupported spacing")
+            run=ET.SubElement(dst,M+"r")
+            if tag=="mtext":
+                ET.SubElement(ET.SubElement(run,M+"rPr"),M+"nor")
+            ET.SubElement(run,M+"t").text=val
+        elif tag in structures:
+            name,slots=structures[tag]
+            obj=ET.SubElement(dst,M+name)
+            for child,slot in zip(src,slots,strict=True):
+                emit(child,ET.SubElement(obj,M+slot))
+        elif tag in ("msqrt","mroot"):
+            obj=ET.SubElement(dst,M+"rad")
+            if tag=="msqrt":
+                props=ET.SubElement(obj,M+"radPr")
+                ET.SubElement(props,M+"degHide",{M+"val":"1"})
+            degree=ET.SubElement(obj,M+"deg")
+            base=ET.SubElement(obj,M+"e")
+            if tag=="mroot":
+                emit(src[1],degree)
+                emit(src[0],base)
+            else:
+                for child in src:
+                    emit(child,base)
+        else:
+            raise ValueError("portable 模式不支持 / Unsupported MathML: "+tag)
+    emit(math,result)
+    return result
+
+
 def _convert(math):
     path = _stylesheet()
     if path.stat().st_size > 4 * 1024**2:
@@ -158,18 +226,22 @@ def _target(root, placeholder):
     return body.findall(W+"p").index(target)+1, target
 
 
-def insert_math(parts, root, placeholder, source_path: Path) -> list[dict]:
+def insert_math(parts, root, placeholder, source_path: Path, *, engine="office") -> list[dict]:
     """Replace only an isolated exact match, after all conversion checks pass."""
     if blockers(parts, root):
         raise ValueError("须先处理签名、保护或修订。")
     index, paragraph = _target(root, placeholder)
     math, source_type = _parse_source(source_path)
-    equation = _convert(math)
+    if engine not in ("office","portable"):
+        raise ValueError("未知公式转换模式")
+    if engine=="portable" and source_type!="MathML":
+        raise ValueError("portable 仅支持基础 MathML / MathML only")
+    equation = _portable(math) if engine=="portable" else _convert(math)
     for run in paragraph.findall(W+"r"):
         paragraph.remove(run)
     paragraph.append(equation)
-    common = {"module": "equations", "location": f"正文第 {index} 段"}
-    return [
+    common = {"module": "equations", "engine":engine, "location": f"正文第 {index} 段"}
+    records = [
         dict(**common, code="equations.insert", status="已修复",
              actual=f"{source_type} 已转为 1 条 m:oMath", expected="可编辑 Word 原生公式",
              detail="保留段落属性，未自动添加公式编号。"),
@@ -177,3 +249,12 @@ def insert_math(parts, root, placeholder, source_path: Path) -> list[dict]:
              actual="已检查公式结构", expected="逐项核对上下标、符号、分式和矩阵",
              detail="语法转换不能证明数学含义相同。"),
     ]
+    if engine=="portable":
+        state=libreoffice_math()
+        records.append(dict(**common, code="equations.render", status="未实测",
+                            libreoffice_math=state, actual="未验证公式渲染",
+                            expected="核对目标软件导出的公式校样",
+                            detail=("未找到 LibreOffice Math 组件，导出可能缺少公式。请补齐匹配版本并复测。"
+                                    if state=="component_missing" else
+                                    "使用 LibreOffice 时请核实 Math 组件，并用 math_probe.py 检查导出。")))
+    return records

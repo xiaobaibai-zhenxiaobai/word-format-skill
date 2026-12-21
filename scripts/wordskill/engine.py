@@ -32,11 +32,20 @@ def mapping_for(path,digest):
     return m
 
 
-def scope(args,profile):
+def scope(args,profile,digest=None):
     only = set(args.only.split(",")) if args.only is not None else set()
     selected = set(args.roles.split(",")) if args.roles is not None else set()
     if only-STYLE_KEYS:
         raise ValueError("不支持的属性 "+",".join(sorted(only-STYLE_KEYS)))
+    if only:
+        blocked = [c for c in profile.get("conflicts",[]) if c["attribute"] in only
+                   and (not selected or c["role"] in selected)
+                   and c["attribute"] not in profile["roles"].get(c["role"],{})]
+        if blocked and (selected or any(not any(c["attribute"] in props for props in profile["roles"].values())
+                                        for c in blocked)):
+            keys = ", ".join(c["role"]+"."+c["attribute"] for c in blocked[:8])
+            raise ValueError("模板样本冲突 / Conflicting samples: "+keys+
+                             "。请查 evidence.json → conflict_examples，用 learn --samples 选定样本或 revise --rules 确认规则。")
     if selected-profile["roles"].keys():
         raise ValueError("选定的角色没有对应规则")
     if (only or selected) and (args.layout or args.native or args.enable_native or args.all_checks):
@@ -53,10 +62,25 @@ def scope(args,profile):
         if not any(k in v for v in rules.values()):
             raise ValueError("模板中没有该属性 "+k)
     plan = {} if only or selected else deepcopy(profile["native"])
+    bound = False
+    additional = {}
     if args.native:
         additional = storage.load_json(args.native)
+        if isinstance(additional,dict) and ("source_sha256" in additional or "modules" in additional):
+            if not additional.get("source_sha256"):
+                raise ValueError("含 modules 的计划缺少 source_sha256，请重新 inspect / "
+                                 "Missing source_sha256. Use the native-plan.json from inspect.")
+            if set(additional)!={"source_sha256","modules"} or not isinstance(additional["modules"],dict):
+                raise ValueError("专项计划结构错误 / Expected only source_sha256 and a modules object.")
+            if not digest or additional["source_sha256"]!=digest:
+                raise ValueError("专项计划不匹配此稿 / Document changed. Run inspect again.")
+            additional = additional["modules"]
+            bound = True
         native.validate(additional)
         plan.update(additional)
+    if args.require_bound_plan and (not bound or
+            any(k not in additional for k in profile["native"])):
+        raise ValueError("需要 inspect 生成的绑定计划 / Use native-plan.json with all configured modules.")
     if args.all_checks:
         for key in storage.NATIVE:
             plan.setdefault(key,{})
@@ -68,7 +92,7 @@ def scope(args,profile):
     sections = plan.get("sections", {})
     if args.layout and args.enable_native and sections.get("apply"):
         layout.check_writers(profile["pages"], sections)
-    return rules, plan, only, selected
+    return rules, plan, only, selected, bound
 
 
 def style_check(styles,rows,rules,apply,*,exact_keys=False):
@@ -88,12 +112,15 @@ def style_check(styles,rows,rules,apply,*,exact_keys=False):
 
 
 def validate_result(parts,root,profile,opts,mapping,args):
-    rules,plan,only,selected = opts
+    rules,plan,only,selected,_ = opts
     styles = Styles(parts)
     rows,notes = classify(root,styles,mapping)
     all_rows = rows + cell_rows(root,styles,args.cells)
     present = Counter(r for i,p,r,s in all_rows)
-    results = [record("mapping","uncertain",f"段 {i}","待复核","已保留","明确角色",msg) for i,msg in notes]
+    # A boundary notice can point at the first editable paragraph. Show the
+    # selected role instead of claiming the paragraph was left untouched.
+    results = [record("mapping","uncertain",f"段 {i}","待复核",rows[i-1][2],"明确角色",msg)
+               for i,msg in notes]
     checked = style_check(styles,all_rows,rules,False,exact_keys=bool(only))
     results.extend(checked)
     measured = {(x["role"],x["code"][6:]) for x in checked
@@ -157,9 +184,11 @@ def process(args):
         profile,_,rules_hash = storage.load_bundle(args.profile)
     if not args.profile and not args.native and not args.all_checks:
         raise ValueError("请给出 --profile、--native 或 --all-checks")
-    opts = scope(args,profile)
-    rules,plan,only,selected = opts
+    opts = scope(args,profile,digest)
+    rules,plan,only,selected,bound = opts
     apply = args.command=="apply"
+    # A map binds paragraph roles, never the positions in a separate plan.
+    unbound_plan = not bound and (bool(args.native) or (apply and args.enable_native))
     if apply and (blockers(parts,root) or src.suffix.lower()!=".docx"):
         raise ValueError("仅对无签名、无保护、无未决修订的 DOCX 副本执行修改")
     if apply and not rules and not args.layout and not args.enable_native:
@@ -225,8 +254,9 @@ def process(args):
                 raise ValueError("运行期间原稿已变化，请重新处理")
             if native_write:
                 storage.dump(folder/"result-map.json",dict(mapping,source_sha256=out_digest))
-                opts = (rules,native.recheck(plan,changes),only,selected)
-                storage.dump(folder/"recheck-native.json",opts[1])
+                opts = (rules,native.recheck(plan,changes),only,selected,bound)
+                recheck = dict(source_sha256=out_digest,modules=opts[1]) if bound else opts[1]
+                storage.dump(folder/"recheck-native.json",recheck)
                 for c in changes:
                     if c["status"]=="待复核" and c["module"] in plan and plan[c["module"]].get("apply"):
                         extra.append(c)
@@ -261,11 +291,13 @@ def process(args):
                     "原生专项":", ".join(plan) or "未选择","单元格":args.cells or "未单独指定",
                     "校样":"本机 Word 及 PDF" if args.render else "未实测，仅核对文档结构",
                     "跨环境":"已对比用户提供的第二份 PDF" if args.compare_pdf else "未对比"}
+        if args.native:
+            metadata["外部专项计划"] = "已核对文档摘要" if bound else "未绑定，请核对段号和表号"
         if args.render:
             metadata["校样 SHA-256"] = out_pdf_hash
         if args.compare_pdf:
             metadata["第二份校样 SHA-256"] = sha(args.compare_pdf.read_bytes())
-        storage.dump(folder/"scope.json",dict(native=plan,roles=list(rules),only=sorted(only),
+        storage.dump(folder/"scope.json",dict(native=plan,source_sha256=digest,bound_plan=bound,roles=list(rules),only=sorted(only),
                                             cells=args.cells,layout=args.layout,match_sections=args.match_sections))
-        result = write(folder,metadata,results,changes)
+        result = write(folder,metadata,results,changes,unbound_plan=unbound_plan)
     return result

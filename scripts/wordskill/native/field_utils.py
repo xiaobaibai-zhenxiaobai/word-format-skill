@@ -3,11 +3,12 @@ import re, copy
 from collections import Counter
 from lxml import etree as E
 from . import xmlops as F
-from ..conventions import CHAPTER_PREFIX, QUANTITY
+from ..conventions import CHAPTER, CHAPTER_PREFIX, QUANTITY
 
 W, M, make, find, value, txt = F.W, F.M, F.make, F.find, F.value, F.txt
 SPACE = '{http://www.w3.org/XML/1998/namespace}space'
-CHAPTER = re.compile(r'^\s*(?:第\s*([0-9一二三四五六七八九十百零〇两]+)\s*章|(\d+)(?![.．\d])(?=\s))\s*')
+# Chinese list prefixes count only on an already confirmed h1, never on an inferred list item.
+CN_SECTION = re.compile(r'^\s*((?:[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九]))、\s*(?=\S)')
 LEVEL = re.compile(r'^\s*((?:\d+[.．]){1,8}\d+)(?![.．]\d)(?=\s|[\u3400-\u9fff])\s*')
 
 def raw(p):
@@ -142,10 +143,13 @@ class Sequence:
         text=raw(p)
         m=CHAPTER.match(text) or CHAPTER_PREFIX.match(text)
         if m and (not text[m.end():].strip() or
-                  (m.re is CHAPTER and m[2] and QUANTITY.match(text[m.end():]))):
+                  (m.re is CHAPTER and m[2] and
+                   (len(m[2])>3 or QUANTITY.match(text[m.end():])))):
             m=None
         s=value(find(p,'pPr'),'pStyle')
         native=bool(list_info(p,self.styles))
+        if not native and not m:
+            m = CN_SECTION.match(text)
         # Native chapter lists with dynamic STYLEREF use real Heading 1.
         self.dynamic=bool(native and not m and F.key(value(self.styles.get(s),'name')) in ('heading1','标题1'))
         self.chapter=(int(m[2]) if m and m.re is CHAPTER_PREFIX else
@@ -236,6 +240,10 @@ def bind_refs(rows,options,emit,pattern,kind_for_match,targets,old_numbers,code,
                           '重复或找不到原始编号，需明确目标段号' if len(candidates)!=1 else '目标含已有域或结构，须单独核对')
                     continue
                 _,new_no,bookmark=targets[pid]
+                if new_no is None:
+                    issue(emit,code+'.ref',i,p,mark,'先确认章节','待复核',
+                          '已匹配手打题注，章节未确认，保留原文',anchor=mark)
+                    continue
                 if options.get('apply') is True and bookmark:
                     pos=0
                     for r in chunk:

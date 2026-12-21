@@ -24,12 +24,14 @@ SKILL.md
 agents/openai.yaml
 examples/fraction.mml
 examples/make_demo.py
+examples/math_probe.py
 examples/revision.json
 examples/roles.json
 examples/table-flags.json
 references/mathinput.md
 references/native.md
 references/profiles.md
+references/portable.md
 references/proof.md
 references/styles.md
 requirements-full.txt
@@ -65,7 +67,9 @@ scripts/wordskill/styles.py
 scripts/wordskill/stylevalues.py
 tests/test_boundaries.py
 tests/test_candidate.py
+tests/test_candidate_review.py
 tests/test_delivery.py
+tests/test_final_review.py
 tests/test_inheritance.py
 tests/test_interactions.py
 tests/test_international.py
@@ -75,6 +79,8 @@ tests/test_native_bibliography.py
 tests/test_native_fields.py
 tests/test_native_tables.py
 tests/test_proof.py
+tests/test_portable.py
+tests/test_reacceptance.py
 tests/test_release.py
 tests/test_review.py
 tests/test_structure.py

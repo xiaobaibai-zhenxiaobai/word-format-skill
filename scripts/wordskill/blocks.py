@@ -1,7 +1,7 @@
 """Explicit table sampling and conservative slot filling."""
 import re
 from collections import Counter
-from .package import W, M
+from .package import W, M, R, parse, xml, signature
 
 INLINE_RISK = {W+k for k in ("sdt","fldSimple","fldChar","instrText","drawing","pict","object","altChunk","txbxContent","hyperlink","bookmarkStart","bookmarkEnd","footnoteReference","endnoteReference","commentRangeStart","sym","tab","br","cr")} | {M+"oMath"}
 
@@ -34,21 +34,115 @@ def cell_rows(root, styles, spec):
     return result
 
 
-def fill(parts, root, values):
-    """Literal substitutions may span adjacent runs with different formatting."""
+def stories(parts,root,include=("header","footer")):
+    """Unique, locally referenced, conventional Word story parts. Never follow external targets."""
+    if not include:
+        return
+    refs={}
+    for section in root.iter(W+"sectPr"):
+        if section.getparent().tag not in (W+"body",W+"pPr"):
+            continue
+        if not any(a.tag==W+"body" for a in section.iterancestors()):
+            continue
+        for node in section:
+            for kind in include:
+                if node.tag==W+kind+"Reference":
+                    rid=node.get(R+"id")
+                    if not rid or rid in refs and refs[rid]!=kind:
+                        raise ValueError("页眉页脚关系无效")
+                    refs[rid]=kind
+    if not refs:
+        return
+    rels=parse(parts["word/_rels/document.xml.rels"])
+    seen=set()
+    for rid,kind in refs.items():
+        rel=[r for r in rels if r.get("Id")==rid]
+        if (len(rel)!=1 or rel[0].get("TargetMode","Internal")!="Internal"
+                or rel[0].get("Type")!=R[1:-1]+"/"+kind):
+            raise ValueError("页眉页脚关系缺失、重复或非内部关系")
+        target=rel[0].get("Target","")
+        if not re.fullmatch(r"(?:/word/)?"+kind+r"[0-9]*\.xml",target):
+            raise ValueError("不支持非常规页眉页脚路径")
+        name="word/"+target.split("/")[-1]
+        if name in seen:
+            continue
+        seen.add(name)
+        story=parse(parts[name])
+        if story.tag!=W+("hdr" if kind=="header" else "ftr"):
+            raise ValueError("页眉页脚类型不匹配")
+        yield name,story
+
+
+def story_index(parts,root,preview):
+    result=[]
+    try:
+        for name,story in stories(parts,root):
+            text=" ".join("".join(t.text or "" for t in p.iter(W+"t"))
+                          for p in story.iter(W+"p"))
+            item=dict(part=name,slots=len(re.findall(r"{{[\w.-]{1,80}}}",text)))
+            if preview:
+                item["preview"]=text[:64]
+            result.append(item)
+    except (KeyError,ValueError,SyntaxError):
+        result.append(dict(review="Unsupported or missing header/footer relationship"))
+    return result
+
+
+def fill(parts,root,values,scope="body",literal=False,expected=None):
+    """Process each shared part once, validating all matches before packaging."""
+    scopes=scope.split(",")
+    if len(set(scopes))!=len(scopes) or set(scopes)-{"body","header","footer"}:
+        raise ValueError("--parts 仅支持 body,header,footer")
+    if literal and ("body" in scopes or type(expected)!=int or expected<1
+                    or not isinstance(values,dict) or len(values)!=1):
+        raise ValueError("原文纠错仅限页眉页脚，需一对原文和新值及正数 --expected-count")
+    if not literal and expected is not None:
+        raise ValueError("--expected-count 仅用于 --literal")
     if not isinstance(values,dict) or not values:
         raise ValueError("请提供非空 JSON 对象，键名对应双花括号内的槽位名")
-    tokens = {}
+    tokens={}
     for key,value in values.items():
-        if (not re.fullmatch(r"[\w.-]{1,80}",key) or not isinstance(value,str)
+        if (not isinstance(key,str) or not isinstance(value,str)
                 or any(c in value for c in ("\n","\r","\t","{{","}}"))):
-            raise ValueError("仅支持名为字母、汉字、数字、点、下划线或连字符的单行文本槽位")
-        tokens["{{"+key+"}}"] = value
-    counts = Counter()
-    matcher = re.compile("|".join(map(re.escape,tokens)))
+            raise ValueError("仅支持单行文本槽位")
+        if literal:
+            if (not key.strip() or not value.strip() or key==value or len(key)>256
+                    or any(c in key for c in "\n\t\r{}") or key in value):
+                raise ValueError("请使用非空且可区分的单行原文和替换值")
+            tokens[key]=value
+        else:
+            if not re.fullmatch(r"[\w.-]{1,80}",key):
+                raise ValueError("无效的单行文本槽位名")
+            tokens["{{"+key+"}}"]=value
+    matcher=re.compile("|".join(map(re.escape,tokens)))
+    counts=Counter()
+    if "body" in scopes:
+        _replace(root,root.find(W+"body"),tokens,matcher,counts,literal)
+    staged={}
+    for name,story in stories(parts,root,set(scopes)-{"body"}):
+        previous=sum(counts.values())
+        before=signature(story)
+        _replace(story,story,tokens,matcher,counts,literal)
+        if sum(counts.values())!=previous:
+            if signature(story)!=before:
+                raise ValueError("页眉页脚受保护结构变化")
+            staged[name]=xml(story)
+    if tokens.keys()-counts.keys():
+        raise ValueError("存在未找到的槽位或原文，请检查 --parts、键名与模板")
+    if literal and sum(counts.values())!=expected:
+        raise ValueError("页眉页脚命中数与 --expected-count 不一致，已停止")
+    parts.update(staged)
+    return [dict(module="fill",code="fill.literal" if literal else "fill.slots",
+                 location="正文与表格" if scope=="body" else scope,status="已修复",
+                 actual=sum(counts.values()),expected=expected if literal else len(tokens),
+                 detail="替换次数与槽位种类，值未写入报告" if not literal else "按指定次数替换，值未写入报告",
+                 changed_parts=sorted(staged))]
+
+
+def _replace(root,container,tokens,matcher,counts,literal):
     from .styles import _runs_in_fields
     fields = _runs_in_fields(root)
-    for p in root.find(W+"body").iter(W+"p"):
+    for p in container.iter(W+"p"):
         nodes = list(p.iter(W+"t"))
         original = "".join(n.text or "" for n in nodes)
         hits = list(matcher.finditer(original))
@@ -58,6 +152,8 @@ def fill(parts, root, values):
                 or any(n.tag in (W+"sdt", W+"txbxContent") for n in p.iterancestors())
                 or any(t.getparent().tag!=W+"r" or t.getparent().getparent()!=p for t in nodes)):
             raise ValueError("槽位位于域、链接、控件或复杂段落内，请改用独立普通文本槽位")
+        if literal and ("{{" in original or "}}" in original):
+            raise ValueError("纠错段落含未填槽位，请先填写")
         positions = []
         offset = 0
         for n in nodes:
@@ -75,7 +171,3 @@ def fill(parts, root, values):
                 n.set("{http://www.w3.org/XML/1998/namespace}space","preserve")
         if matcher.sub(lambda m:tokens[m[0]],original)!="".join(n.text or "" for n in nodes):
             raise ValueError("槽位替换复核失败")
-    if tokens.keys()-counts.keys():
-        raise ValueError("存在未找到的槽位，请检查键名与模板")
-    return [dict(module="fill",code="fill.slots",location="正文与表格",status="已修复",
-                 actual=sum(counts.values()),expected=len(tokens),detail="替换次数与槽位种类，值未写入报告")]

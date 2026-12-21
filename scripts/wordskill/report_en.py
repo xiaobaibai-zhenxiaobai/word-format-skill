@@ -1,6 +1,12 @@
 """Offline English presentation of the canonical findings. Never translate document runs."""
 import re
 
+# Only these stable identifiers may leave a report in the anonymous summary.
+WARNINGS = {
+    "mapping.uncertain":"Review paragraph roles and front matter before relying on the result.",
+    "plan.unbound":"Unbound plan. Verify positions or use inspect + --require-bound-plan.",
+}
+
 STATUS = {"不符合":"Mismatch","待复核":"Manual review","未实测":"Not tested",
           "已修复":"Changed","通过":"Passed","未适用":"Not applicable"}
 VERDICT = {"未通过":"Failed","需复核":"Review required","证据不足":"Insufficient evidence",
@@ -11,6 +17,7 @@ MODULES = dict(styles="Text and paragraphs",page="Page setup",scope="Scope",mapp
                compatibility="Environment comparison",fill="Form fields",math="Math")
 MODULES["visual-qa"]="Page proof"
 META = {"任务":"Task","原稿 SHA-256":"Source SHA-256","复查文件 SHA-256":"Checked file SHA-256",
+        "外部专项计划":"External native plan",
         "模板":"Profile","规则 SHA-256":"Rules SHA-256","段落分布":"Paragraphs by role",
         "样式范围":"Style scope","角色":"Roles","原生专项":"Native operations","单元格":"Cells",
         "校样":"Proof","跨环境":"Comparison","校样 SHA-256":"Proof SHA-256",
@@ -30,6 +37,22 @@ LOCATIONS = {
     "段":"Paragraph","行":"Row","单元格":"Cell","校样":"Proof","注释":"Notes","域":"Field",
 }
 TEXT = {
+    "前景图像或填充区域与文字重叠":"Foreground image or fill overlaps text",
+    "核对文字是否被遮挡":"Check for obscured text",
+    "多条平行线超出页面裁剪框":"Multiple parallel rules extend beyond the crop box",
+    "核对表格边缘和单元格内容是否完整":"Check table edges and cell contents for clipping",
+    "检出指定字体":"Expected font detected","未检出指定字体":"Expected font not detected",
+    "未读取到字体名":"No font names available",
+    "已核对文档摘要":"Document digest verified",
+    "未绑定，请核对段号和表号":"Unbound. Verify paragraph and table positions.",
+    "未验证公式渲染":"Equation rendering not tested",
+    "核对目标软件导出的公式校样":"Check equations in a PDF exported by the target application",
+    "仅修改授权部件":"Only authorized parts edited","先确认章节":"Confirm the chapter first",
+    "前两页均有不同的封面字段":"Different cover fields on the first two pages",
+    "确认封面是否应为单页":"Check whether the cover should fit on one page",
+    "封面字段附近未检出预期长横线":"Expected horizontal rules not detected near cover labels",
+    "确认填写线是否完整":"Check the form lines",
+    "未定位足够的封面字段":"Too few cover labels detected","手工核对封面填写线":"Check cover lines manually",
     "末行疑似标题或表题":"Possible heading or table caption on the last line",
     "核对是否与下段或表格同页":"Check that the next paragraph or table is on this page",
     "实际内容完整可见":"All content visible","核实未读出坐标的字符":"Check characters with unreadable coordinates",
@@ -99,6 +122,19 @@ TEXT = {
     "确认是标题而非正文数量":"Verify the number is a heading label","核实年度或编号":"Check year or heading number",
 }
 DETAIL = {
+    "按绘制顺序和对象边界筛查，透明图像或装饰也可能触发。":"Based on paint order and bounds. Transparent images and decorations may trigger this warning.",
+    "仅检查越界线条，装饰线或有意出血也可能触发。":"Decorative rules and intentional bleed may also cross the page boundary.",
+    "按参数顺序核对 PDF 字体名。别名、转曲或字体替换均可能导致差异。":"Check PDF font names in argument order. Aliases, outlines and substitutions can cause differences.",
+    "只读检查保留手打编号，不创建书签。请核对编号和写入授权。":"Read-only check. Typed number retained. Verify the number and authorize changes before creating bookmarks.",
+    "保留已有编号域，未识别到唯一的公式书签":"Existing field retained. No unique equation bookmark identified.",
+    "未找到 LibreOffice Math 组件，导出可能缺少公式。请补齐匹配版本并复测。":"LibreOffice Math was not found. Equations may disappear. Install the matching component and retest.",
+    "使用 LibreOffice 时请核实 Math 组件，并用 math_probe.py 检查导出。":"For LibreOffice, check the Math component and test the export with math_probe.py.",
+    "前置页边界待确认，请映射首章为 h1 或指定 protect_through":"Confirm front matter. Map the first chapter to h1 or set protect_through.",
+    "按指定次数替换，值未写入报告":"Count verified. Values are omitted.",
+    "请对照前两页与模板，排除有意分开的登记页。":"Compare both pages with the template. The split may be intentional.",
+    "只检查可见长横线，无法判定源文件的下划线属性。":"Only visible long rules are checked. Source underlining cannot be inferred.",
+    "已匹配手打题注，章节未确认，保留原文":"Typed caption matched. Confirm chapter membership before linking.",
+    "确认章标题并在 map.json 映射 h1，不能只凭题注推断章节":"Confirm the chapter heading and map it to h1 in map.json.",
     "出血和有意裁剪也会触发。":"Bleed and intentional cropping can also trigger this warning.",
     "旋转页跳过行组位置推断。":"Line positions were not inferred on a rotated page.",
     "相同副本不足以证明两个排版环境的一致性。":"An identical copy provides no independent rendering evidence.",
@@ -175,6 +211,7 @@ GUIDANCE = {
 }
 
 PATTERNS = [
+    (r"预期字体 #(\d+)",r"Expected font #\1"),
     (r"(\d+) 处文字或图像超出裁剪框",r"\1 text or image elements outside crop box"),
     (r"去空白后第 (\d+) 个字符起不同，可能是提取顺序或换页变化",r"First nonspace difference at character \1. Check extraction order and pagination"),
     (r"对应字符中心最大单轴偏移 ([\d.]+) pt",r"Maximum single-axis character shift \1 pt"),

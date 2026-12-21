@@ -5,16 +5,82 @@ from copy import deepcopy
 from pathlib import Path
 import json
 import sys
+import importlib
+import platform
+import os
+
+
+def environment():
+    """Check real imports, including native extensions, without launching office applications."""
+    packages = {}
+    for module in ("lxml.etree","docx","PIL.Image","numpy","pypdfium2","latex2mathml.converter"):
+        try:
+            importlib.import_module(module)
+            packages[module] = True
+        except (ImportError,OSError,RuntimeError):
+            packages[module] = False
+    core = sys.version_info >= (3,11) and packages["lxml.etree"]
+    sheet = False
+    math_component = "not_checked"
+    if core:
+        from wordskill.mathinput import _stylesheet, libreoffice_math
+        math_component = libreoffice_math()
+        try:
+            sheet = _stylesheet().is_file()
+        except (OSError,ValueError,RuntimeError):
+            pass
+    registered = False
+    if sys.platform=="win32":
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,r"Word.Application\CLSID"):
+                registered=True
+        except OSError:
+            pass
+    powershell = (sys.platform=="win32" and bool(os.environ.get("SystemRoot")) and
+                  (Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe").is_file())
+    return dict(platform=platform.system(),python=platform.python_version(),packages=packages,
+                core=core,examples=core and packages["docx"],math_portable=core,office_xsl=sheet,
+                libreoffice_math=math_component,
+                pdf=core and all(packages[k] for k in ("PIL.Image","numpy","pypdfium2")),
+                word_registered=registered,windows_powershell=powershell,
+                hints=["Use a virtual environment and requirements-full.txt for examples and PDF checks.",
+                       "LibreOffice may omit equations without Math. Verify the exported PDF with examples/math_probe.py.",
+                       "Use --math-engine portable for basic MathML. Word rendering requires desktop Word on Windows."])
+
+
+if __name__=="__main__" and sys.argv[1:]==["--check-env"]:
+    info=environment()
+    print(json.dumps(info,indent=2))
+    sys.exit(0 if info["core"] else 1)
+
 from lxml import etree as ET
 
 from wordskill import __version__, storage, engine, report, proof
 from wordskill.package import read_package, write_package, guard, blockers, sha, M, parse, MAIN, xml
-from wordskill.blocks import fill
+from wordskill.blocks import fill, story_index
 
 
-def parser():
-    cli = argparse.ArgumentParser(description="学习、保存、复用和验证本地 Word 模板")
+class CommandParser(argparse.ArgumentParser):
+    batch=False
+
+    def parse_args(self,*args,**kwargs):
+        parsed=super().parse_args(*args,**kwargs)
+        if getattr(parsed,"check_env",False):
+            self.error("--check-env must be used alone")
+        return parsed
+
+    def error(self,message):
+        if self.batch:
+            self.exit(2,json.dumps(dict(error="usage",message=message))+"\n")
+        super().error(message)
+
+
+def parser(batch=False):
+    cli = CommandParser(allow_abbrev=False,description="学习、保存、复用和验证本地 Word 模板")
     cli.add_argument("--version",action="version",version=__version__)
+    cli.add_argument("--check-env",action="store_true",help="单独运行，检查 Python、PDF、Office 可用条件")
+    cli.add_argument("--batch",action="store_true",help="命令前指定。JSON 诊断，严格检查未通过返回 3")
     commands = cli.add_subparsers(dest="command",required=True)
 
     def sub(name,label,source=True,out=True,strict=False):
@@ -38,10 +104,12 @@ def parser():
 
     p = sub("inspect","只读识别角色、样式来源、表格与页面")
     mapping(p)
+    p.add_argument("--preview",action="store_true",help="在本地检查清单中包含段落与表头前 64 字，勿公开")
     p = sub("learn","从模板提取共识属性到新版本",out=False)
     mapping(p)
     library(p)
     p.add_argument("--kind",choices=storage.KINDS,default="generic")
+    p.add_argument("--samples",type=Path,help="本模板确认的代表段落 JSON，仅影响指定角色")
     p.add_argument("--capture-structure",action="store_true",help="将显式节页码与表头、拆行规则纳入自动检查")
     p.add_argument("--rules",type=Path)
     p = sub("revise","派生规则版本，原始版本只读",out=False)
@@ -56,6 +124,7 @@ def parser():
         mapping(p)
         p.add_argument("--profile",type=Path,help="模板版本目录或 profile.json")
         p.add_argument("--native",type=Path,help="本稿的专项 JSON，按专项替换存档配置")
+        p.add_argument("--require-bound-plan",action="store_true",help="只接受与当前文档摘要匹配的专项计划")
         p.add_argument("--all-checks",action="store_true",help="追加六个结构专项的检查")
         p.add_argument("--only",help="仅处理指定文字或段落属性，逗号分隔")
         p.add_argument("--roles",help="仅处理指定角色，逗号分隔")
@@ -69,15 +138,24 @@ def parser():
             p.add_argument("--enable-native",action="store_true",help="执行配置中 apply 为 true 的专项")
     p = sub("fill","替换正文和表格中的双花括号文本槽位")
     p.add_argument("--values",type=Path,required=True)
+    p.add_argument("--parts",default="body",help="选择 body,header,footer，默认仅正文和表格")
+    p.add_argument("--literal",action="store_true",help="仅在选定页眉页脚中按原文纠错")
+    p.add_argument("--expected-count",type=int,help="原文纠错的预期命中次数，按文件部件计")
     p = sub("math","将独占一段的槽位换成可编辑公式")
     p.add_argument("--slot",required=True)
     p.add_argument("--formula",type=Path,required=True)
-    sub("scan","逐页检查现有 PDF",strict=True)
+    p.add_argument("--math-engine",choices=("office","portable"),default="office",help="portable 可离线导入基础 MathML")
+    p = sub("scan","逐页检查现有 PDF",strict=True)
+    p.add_argument("--expect-cover-lines",action="store_true",help="已知封面字段应带长填写线时启用")
+    p.add_argument("--expect-font",action="append",default=[],metavar="NAME",
+                   help="核对整份 PDF 是否出现指定的 BaseFont 名称，可重复指定")
     p = sub("compare","比较两份同源 PDF",strict=True)
     p.add_argument("other",type=Path)
     for command,desc in (("render","用 Word 重开并导出校样"),("convert","用 Word 将旧式 DOC 转为 DOCX 副本")):
         p = sub(command,desc,strict=True)
         p.add_argument("--trusted",action="store_true",required=True)
+    for command in (cli,*commands.choices.values()):
+        command.batch=batch
     return cli
 
 
@@ -106,11 +184,26 @@ def template(args):
                 styles = engine.Styles(parts)
                 rows,_ = engine.classify(root,styles,engine.mapping_for(args.map,digest))
                 view["object_review"] = review(parts,root,rows)
+                view["stories"] = story_index(parts,root,args.preview)
+                if args.preview:
+                    from wordskill.roles import text
+                    from wordskill.package import W
+                    for item,(_,p,_,_) in zip(view["paragraphs"],rows):
+                        item["preview"] = text(p)[:64]
+                    for item,t in zip(view["tables"],root.find(W+"body").findall(W+"tbl")):
+                        tr = t.find(W+"tr")
+                        if tr is not None:
+                            item["preview"] = " | ".join(text(tc) for tc in tr.findall(W+"tc"))[:64]
+                storage.dump(out/"native-plan.json",dict(source_sha256=digest,modules={}))
+                storage.dump(out/"samples.json",dict(source_sha256=digest,roles={}))
                 storage.dump(out/"inspection.json",view)
                 storage.dump(out/"map.json",dict(source_sha256=digest,paragraphs={},styles={}))
             return dict(folder=str(args.out),paragraphs=len(view["paragraphs"]),sections=len(view["sections"]),
                         tables=len(view["tables"]),needs_mapping=len(view["review"]),read_only=view["read_only"])
-        p,ev = storage.learn(view,args.name,args.version,args.kind)
+        selection = storage.load_json(args.samples) if args.samples else None
+        if args.samples and selection is None:
+            raise ValueError("--samples 需要对象")
+        p,ev = storage.learn(view,args.name,args.version,args.kind,selection)
         ev["_structure"] = view["structure"]
         if args.capture_structure:
             p["native"] = deepcopy(view["structure"]["suggested_native"])
@@ -129,21 +222,24 @@ def slots(args):
     before = deepcopy(root)
     old = parts.copy()
     if args.command=="fill":
-        checks = fill(parts,root,storage.load_json(args.values))
+        checks = fill(parts,root,storage.load_json(args.values),args.parts,args.literal,args.expected_count)
+        if {k for k in parts if parts[k]!=old.get(k)}!=set(checks[0]["changed_parts"]):
+            raise ValueError("非授权页眉页脚部件变化")
         guard(old,parts,before,root,True)
     else:
         from wordskill.mathinput import insert_math
         n = len(list(root.iter(M+"oMath")))
-        checks = insert_math(parts,root,args.slot,args.formula)
-        if len(list(root.iter(M+"oMath")))!=n+1:
+        checks = insert_math(parts,root,args.slot,args.formula,engine=args.math_engine)
+        if parts!=old or len(list(root.iter(M+"oMath")))!=n+1:
             raise ValueError("插入的公式数量异常")
     with storage.fresh_dir(args.out) as out:
         path = out/"filled.docx"
+        expected_parts = {**parts, MAIN:xml(root)}
         write_package(path,parts,root)
         after,reopened,new_digest = read_package(path)
-        if xml(root)!=xml(reopened) or any(after.get(k)!=v for k,v in old.items() if k!=MAIN):
+        if after!=expected_parts or xml(root)!=xml(reopened) or sha(args.source.read_bytes())!=digest:
             raise ValueError("槽位写入后结构发生意外变化")
-        checks.append(report.record("scope","reopen","保存副本","通过","重读结构一致","未变更其他部件"))
+        checks.append(report.record("scope","reopen","保存副本","通过","重读结构一致","仅修改授权部件"))
         return report.write(out,{"任务":args.command,"原稿 SHA-256":digest,"复查文件 SHA-256":new_digest},checks)
 
 
@@ -151,7 +247,8 @@ def proofs(args):
     with storage.fresh_dir(args.out) as out:
         meta = {"任务":args.command}
         if args.command=="scan":
-            checks = proof.scan_pdf(args.source)
+            checks = proof.scan_pdf(args.source,expect_cover_lines=args.expect_cover_lines,
+                                    expect_fonts=args.expect_font)
         elif args.command=="compare":
             checks = proof.compare_pdf(args.source,args.other)
             meta["第二份校样 SHA-256"] = sha(args.other.read_bytes())
@@ -176,11 +273,16 @@ def run(args):
 
 
 def main(argv=None):
-    args = parser().parse_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    batch = bool(argv and argv[0]=="--batch")
+    args = parser(batch).parse_args(argv)
     try:
         result = run(args)
     except (OSError,ValueError,RuntimeError,KeyError,TypeError,ET.LxmlError,OverflowError) as exc:
-        print(f"操作未完成，{exc}",file=sys.stderr)
+        if batch:
+            print(json.dumps(dict(error="operation",message=str(exc))),file=sys.stderr)
+        else:
+            print(f"操作未完成，{exc}",file=sys.stderr)
         return 1
     # Legacy redirected Windows streams may only accept a local code page.
     # Keep paths lossless and the output valid JSON even after committing files.
@@ -191,7 +293,7 @@ def main(argv=None):
         output = json.dumps(result,ensure_ascii=True,indent=2)
     print(output)
     if getattr(args,"strict",False) and result["verdict"]!="范围内通过":
-        return 2
+        return 3 if batch else 2
     return 0
 
 

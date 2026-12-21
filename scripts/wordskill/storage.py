@@ -97,17 +97,32 @@ def inspect(root, styles, rows, notes, digest):
         review=[dict(id=i,reason=reason) for i,reason in notes])
 
 
-def learn(view, name, version, kind):
+def learn(view, name, version, kind, selection=None):
     grouped = defaultdict(list)
     for item in view["paragraphs"]:
         if item["role"] not in LOCKED:
             grouped[item["role"]].append(item)
+    if selection is not None:
+        if (not isinstance(selection,dict) or set(selection)!={"source_sha256","roles"}
+                or selection["source_sha256"]!=view["source_sha256"]
+                or not isinstance(selection["roles"],dict) or not selection["roles"]):
+            raise ValueError("--samples 必须来自同一模板的 inspect，且 roles 非空")
+        for role, ids in selection["roles"].items():
+            if (not isinstance(ids,list) or not ids or any(type(n)!=int or n<=0 for n in ids)
+                    or len(set(ids))!=len(ids)):
+                raise ValueError("--samples 每个角色须指定不重复的正整数段号")
+            available = {x["id"]:x for x in grouped.get(role,[]) if type(x["id"])==int}
+            if set(ids)-available.keys() or any(not available[n]["properties"] for n in ids):
+                raise ValueError("--samples 段号未匹配角色、受保护或无可用属性，请先检查映射")
+            grouped[role] = [available[n] for n in ids]
     roles = {}
     evidence = {}
     conflicts = []
     for role, items in grouped.items():
         props = {}
         evidence[role] = {"samples":len(items),"attributes":{}}
+        if selection is not None and role in selection["roles"]:
+            evidence[role]["selected_ids"] = selection["roles"][role]
         for k in sorted(set().union(*(i["properties"] for i in items))):
             counts = Counter(i["properties"].get(k) for i in items)
             values = [dict(value=v,count=n) for v,n in counts.items()]
@@ -115,6 +130,13 @@ def learn(view, name, version, kind):
             if len(counts)==1 and None not in counts:
                 props[k] = next(iter(counts))
             else:
+                examples = defaultdict(list)
+                for item in items:
+                    ids = examples[item["properties"].get(k)]
+                    if len(ids)<5 and "id" in item:
+                        ids.append(item["id"])
+                evidence[role].setdefault("conflict_examples",{})[k] = [
+                    dict(value=v,ids=ids) for v,ids in examples.items()]
                 conflicts.append(dict(role=role,attribute=k,values=values))
         # Equal twips do not resolve a disagreement about exact vs minimum.
         if "line_rule" in evidence[role]["attributes"] and "line_rule" not in props:

@@ -26,7 +26,13 @@ def status_of(items):
     return "范围内通过"
 
 
-def write(folder,meta,items,changes=()):
+WARNINGS = {
+    "mapping.uncertain":"段落角色或前置页边界待确认，请核对映射。",
+    "plan.unbound":"未绑定的专项计划，请核对段落和表格位置。",
+}
+
+
+def write(folder,meta,items,changes=(),*,unbound_plan=False):
     items = [{k:v for k,v in row.items() if k!="anchor"} for row in items]
     changes = [{k:v for k,v in row.items() if k!="anchor"} for row in changes]
     changes = [c for c in (*changes,*items) if c["status"]=="已修复"]
@@ -35,19 +41,34 @@ def write(folder,meta,items,changes=()):
     counts = Counter(x["status"] for x in items)
     result = dict(version=__version__,verdict=verdict,summary=dict(counts),change_count=len(changes),
                   meta=meta,checks=items,changes=changes)
-    dump(folder/"report.json",result)
+    codes = []
+    if any(x["module"]=="mapping" and x["code"]=="uncertain" for x in items):
+        codes.append("mapping.uncertain")
+    if unbound_plan:
+        codes.append("plan.unbound")
     translated=report_en.english(result)
+    if codes:
+        for data,messages in ((result,WARNINGS),(translated,report_en.WARNINGS)):
+            data["warning_codes"] = codes
+            data["warning"] = " ".join(messages[k] for k in codes)
+    dump(folder/"report.json",result)
     dump(folder/"report.en.json",translated)
     def summary(data):
         return {k:data[k] for k in ("verdict","summary","change_count")}
     # Never include free text, source hashes, metadata, paths or row values.
     safe={"version":__version__}
+    if codes:
+        safe["warning_codes"] = codes
     for lang,data,allowed in (("zh",result,ORDER),("en",translated,report_en.STATUS.values())):
         safe[lang]=dict(summary(data),summary={k:v for k,v in data["summary"].items() if k in allowed})
     dump(folder/"summary.json",safe)
     render(folder/"report.html",result,False)
     render(folder/"report.en.html",translated,True)
-    return summary(result)
+    output = summary(result)
+    if codes:
+        output["warning_codes"] = codes
+        output["warning"] = result["warning"]+" "+translated["warning"]
+    return output
 
 
 def render(path,result,en):
@@ -64,6 +85,9 @@ def render(path,result,en):
     buttons=''.join(f'<button type="button" data-filter="{esc(k)}">{esc(k)} <strong>{totals[k]}</strong></button>'
                     for k in order if totals[k])
     metadata=''.join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k,v in result["meta"].items())
+    messages = report_en.WARNINGS if en else WARNINGS
+    warnings = "".join(f'<p><strong>{esc(k)}</strong> · {esc(messages[k])}</p>'
+                       for k in result.get("warning_codes",()))
     if en:
         lang,title,other,label="en","Word formatting review","report.html","中文"
         cols=("Result","Module","Location","Check","Observed","Expected","Notes")
@@ -93,7 +117,7 @@ def render(path,result,en):
     a{color:#005f62}td{unicode-bidi:isolate} @media(max-width:640px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}}
     </style>""" + f"""
     <header><h1>{title}</h1><b>{esc(result["verdict"])}</b><a href="{other}">{label}</a></header>
-    <dl>{metadata}</dl><p>{note}</p>
+    {warnings}<dl>{metadata}</dl><p>{note}</p>
     <nav><button type="button" class="active" data-filter="">{all_rows}</button>{buttons}
     <input type="search" placeholder="{search}" aria-label="{search}"></nav>
     <section><table><thead><tr>{''.join('<th>'+v+'</th>' for v in cols)}</tr></thead>

@@ -106,7 +106,14 @@ def run(parts,root,rows,options,emit):
             issue(emit,'captions.position',i,p,'位置相反' if other is not None else '相邻对象缺失',
                   intended,'待复核','确认图文关系和浮动锚点，保留原位置')
         if not seq.active:
-            issue(emit,'captions.chapter',i,p,text[:36],'明确的章节归属')
+            # Include unresolved labels in duplicate detection. A missing chapter
+            # must never turn a second, equally numbered caption into a unique target.
+            match=LABEL.match(text)
+            if match:
+                old[(typ,int(match['chapter']),int(match['seq']))].append(i)
+                targets[i]=(typ,None,None)
+            issue(emit,'captions.chapter',i,p,text[:36],'明确的章节归属','待复核',
+                  '确认章标题并在 map.json 映射 h1，不能只凭题注推断章节')
             continue
         seq.counts[typ]+=1
         want=seq.separator.join(map(str,(seq.chapter,seq.counts[typ])))

@@ -1,12 +1,24 @@
 # Local source archive checklist
 
+Local candidate **v0.1.0-beta.2** is unpublished. The last public release is listed below.
+
+### Beta 2 validation notes · Beta 2 验证说明
+
+Two of the three business cover field categories can now trigger protection. Review the boundary and check isolated numbers near the footer. Look for warning_codes in CLI output and summary.json. Verify the binding of each external native plan. A current map does not validate an old plan. See [examples and migration](references/portable.md).
+
+LibreOffice Writer can export blank equations without its matching Math component even when PDF export reports success. Run the [six-case export probe](references/portable.md#libreoffice-math) and inspect the output. The PDF scanner can flag some paint-order overlaps, rules crossing the crop box and missing requested PDF font names. It cannot certify visibility, table completeness or exact font use. See [known limits](KNOWN_ISSUES.md).
+
+无章商务稿的三类封面字段中有两类即可触发保护。请核实正文起点和页脚附近的独立数字。命令行和 summary.json 可通过 warning_codes 核对风险提示。请使用本稿生成的绑定计划。LibreOffice 缺少配套 Math 组件时，即使 PDF 导出成功也可能丢失公式。交付前请运行公式对照并目视核验。校样工具能提示部分文字遮挡、越界平行线和指定字体缺失风险。请继续人工核对复杂表格、图文遮挡和实际字形。
+
+### Archive checks · 打包检查
+
 **[v0.1.0-beta.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · Pre-release · 2026-12-21.** Use the [changelog](CHANGELOG.md), [known issues](KNOWN_ISSUES.md), [feedback guide](FEEDBACK.md) and both installation guides ([中文](INSTALL.md), [English](INSTALL.en.md)) when preparing a local candidate.
 
 Run from the project root with Python 3.11 or later. Use a new output path outside the source directory.
 
 ~~~powershell
 python -m unittest discover -s tests -v
-python tools/build_release.py ../word-format-skill-v0.1.0-beta.1.zip
+python tools/build_release.py ../word-format-skill-v0.1.0-beta.2.zip
 ~~~
 
 The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.0-beta.1 tag and use the same compression runtime. The main branch includes documentation updates made after the release.

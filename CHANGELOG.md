@@ -2,6 +2,18 @@
 
 [中文说明](README.md) · [English guide](README.en.md) · [已知问题 / Known issues](KNOWN_ISSUES.md)
 
+## v0.1.0-beta.2 · 本地候选版 / Unreleased
+
+- 无章商务报告仅有两类封面字段时也可触发保护。减少页脚页码的孤字误报。命令行、双语报告及摘要统一使用固定风险代码。区分旧式扁平计划、缺失摘要和过期摘要，解释只读检查不创建公式书签。PDF 新增前景覆盖、平行线越界风险及可选的 `--expect-font` 检查。[查看适用范围](references/proof.md)。
+- Protected business covers with two field categories. Reduced false alarms on page numbers and aligned warning codes across the CLI, reports and summary. Clarified native plan and equation audit messages. PDF checks flag potential foreground overlaps, cropped rules and missing requested font names. See [scope and limitations](references/portable.md).
+
+- 加强封面、评语和签字区的默认保护。已确认的一级标题支持半角或全角点号。PDF 可识别与值紧连的常见字段，并提示部分跨页情况。新增 LibreOffice Math 组件检查和六组公式导出对照。
+- Added front matter safeguards, dotted chapter prefixes on confirmed headings, checks for filled cover labels and a LibreOffice Math export probe. Chained regressions cover selective edits and all six native modules with an actual table split.
+
+- 可从同一模板选择代表段落，查看冲突来源。绑定文档摘要的专项计划会拒绝过期坐标。支持将已确认为一级标题的“一、”式章号用于题注。未确认的重复题号保留待核。
+- 支持指定页眉页脚槽位、按次数核验的原文替换、基础 MathML 离线导入、封面拆页和填写线风险提示。PDF 行组优先使用文字基线，减少行尾标点被误判为孤行。新增环境检查与可选批处理退出码。详见[跨平台操作](references/portable.md)。
+- Choose representative paragraphs, inspect conflicting samples and bind native plans to a document digest. New options cover plain header and footer text, basic MathML, cover checks, environment diagnostics and machine-readable command errors. See the [cross-platform guide](references/portable.md).
+
 ## [v0.1.0-beta.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · 2026-12-21 · 预发布版 / Pre-release
 
 这是首次公开的 Beta 预发布版。下列变更以最初的本地 v0.1.0 为基线。
