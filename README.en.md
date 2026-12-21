@@ -1,14 +1,76 @@
-# Word Format Skill · v0.1.0-beta.1
+# Word Format Skill · Format and proof Word documents
+
+**Start with a Word template from your university, publisher or team. See where your draft differs, then choose what to change.** Adjust just the size of chapter headings, or plan numbering, captions and cross-references across a whole manuscript. The tool saves a new DOCX and reopens it to check the result.
 
 [中文](README.md) · [Install and upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Known issues](KNOWN_ISSUES.md) · [Feedback](FEEDBACK.md)
 
-[Download the pre-release and checksum](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · [Report a bug or suggest a feature](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [Report a security concern](SECURITY.md)
+[Download v0.1.0-beta.1 and checksum](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · [Try the demo](#try-the-complete-workflow) · [Report a bug or suggest a feature](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [Report a security concern](SECURITY.md)
 
-Learn formatting rules from a Word template, check a different document and apply selected changes to a new DOCX. The local CLI and the Codex skill use the same scripts. Checking document structure locally requires no Word installation, account or online service.
+Use the [Codex skill](#prompts-to-try-in-codex) or the local command line. Once dependencies are installed, the CLI can extract rules, audit DOCX structure and apply routine formatting offline without Word or an account. Review the [English or Chinese reports](#read-the-results) in your browser.
 
-**Start with the synthetic example.** This Beta is intended for template learning, read-only checks and scoped changes. Keep the original and check pagination and references in the target application before submitting or printing.
+## What would you like to do?
+
+| Task | How it works |
+| --- | --- |
+| Match a thesis to a sample document | Trace inherited styles in a DOCX or DOTX template. Learn separate rules for abstracts, keywords, headings, body text and references. See where samples disagree before adopting a rule. |
+| Fix headings in an otherwise finished draft | Pick paragraph roles and individual properties, such as font, size, weight, line spacing, indentation or paragraph spacing. Mark front matter to protect it from routine style edits. |
+| Keep up with changing submission guidelines | Save versions, compare requirements and revise individual rules. Inspect the values behind each rule in `evidence.json`. |
+| Reuse a monthly report | Fill single-line slots such as `{{month}}` in paragraphs and tables. Learn separate styles for header and data rows in selected tables. |
+| Check a document before submission | Run a read-only audit. See the location, actual value, expected value and items needing review. Check the PDF page by page or compare exports from two computers. |
+
+**Will a size change erase bold emphasis?** Consider a paragraph with one bold phrase and a uniform font size. If you request both a size and a weight change, the style pass changes the size, keeps the existing emphasis and flags the mixed weight for review. [More on mixed formatting and inheritance (Chinese)](references/styles.md)
+
+## Six native Word operations
+
+| Operation | What you can do | What to verify |
+| --- | --- | --- |
+| Heading numbers | Turn typed headings such as `Chapter 1` and `1.1` into Word lists and outline levels 1–9. Choose Chinese, English, German, French, Spanish or Italian chapter labels. | Check existing lists, skipped levels and appendix labels. |
+| Sections and page numbers | Use Roman numerals in front matter and restart at 1 in the main text. Set paper size, orientation, margins, chapter headers and page fields by section. Adjust footnote and endnote fonts. | Verify section breaks, inherited headers and first-page settings. Complex headers are preserved. |
+| Figure and table captions | Check for captions below figures and above tables. Number each series by chapter and link mentions such as “see Figure 2.3” to the caption using bookmarks and cross-references. | Resolve duplicate numbers. Moving a caption requires a selected, simple adjacent object. |
+| Equations | Center editable Word equations with right-aligned numbers and link references in the text. Import MathML or a supported subset of LaTeX. | Import needs a local Office conversion stylesheet. Check long equations for overlap with labels. |
+| Tables | Repeat headers, keep rows together, set column widths, align decimals and apply a three-line table style. Create continued tables at confirmed row breaks. | Use simple rectangular tables for restructuring. Check merged cells, nested tables and final page breaks separately. |
+| References | Find duplicates, uncited entries and first-citation order issues. Reorder a numeric bibliography by first use and link superscript citations to their entries. | Confirm citation spans. Handle author–date citations and reference manager fields separately. Verify sources yourself. |
+
+All six operations support read-only checks. [Choose which operations to enable](#enable-native-operations) before making any structural changes.
+
+## Two ways to check PDF proofs
+
+- **Inspect one export.** `scan` flags pages with possible missing glyphs, field errors, clipped text or images, blank pages, unusual gaps and headings separated from their text.
+- **Compare two exports.** `compare` checks page count, paper size, text, fonts, character positions and page images across independent PDFs of the same draft. This can reveal layout shifts even when the words match.
+
+Use existing PDFs directly. To make a proof from a trusted file, `render` uses desktop Word on Windows to update common fields in a temporary copy, save it, reopen it and export a PDF. **Check pagination and references in the target application before printing or submitting.**
+
+### Prompts to try in Codex
+
+> Use Word Format Skill to check draft.docx against thesis.dotx. Show me conflicting examples in the template and list differences by paragraph. Leave my draft unchanged.
+
+> Match only the size and weight of level-one headings to the template. Keep the cover, body text and page numbers intact. Save a copy and show me what changed and what needs review.
+
+> Compare the PDFs I exported at home and at the office. List the pages where pagination, fonts or text positions differ.
+
+<details>
+<summary>Find all 13 commands by task</summary>
+
+| Task | Commands |
+| --- | --- |
+| Inspect structure and learn rules | `inspect` · `learn` |
+| List, revise and compare profiles | `list` · `revise` · `diff` |
+| Audit a file or edit and recheck a copy | `audit` · `apply` |
+| Fill slots and insert editable equations | `fill` · `math` |
+| Convert trusted legacy DOC files and export proofs with Word on Windows | `convert` · `render` |
+| Inspect one PDF or compare two | `scan` · `compare` |
+
+</details>
 
 ## Try the complete workflow
+
+The included “Book exchange” demo creates a template and a draft with **11 deliberate differences**. After **11 changes**, the copy passes **28 checks** in scope. Here are a few of the changes you can reproduce.
+
+| Location | Draft | Formatted copy |
+| --- | --- | --- |
+| “Book exchange” heading | Times New Roman, 12 pt, regular | Arial, 16 pt, bold |
+| Both body paragraphs | Arial, 10 pt, 20 pt first-line indent | Times New Roman, 12 pt, 24 pt first-line indent |
+| Left margin of section 1 | About 20 mm | About 30 mm with `--layout` |
 
 Follow the [installation guide](INSTALL.en.md) for the full dependencies. Run these PowerShell commands in the folder containing `SKILL.md`. On macOS or Linux replace the interpreter at the start of each line with `.venv/bin/python`. No personal documents are needed. Each output folder and profile version must be new.
 
@@ -52,18 +114,9 @@ These commands list profiles, create v2, compare revisions, adjust only the head
 .\.venv\Scripts\python.exe scripts/main.py apply outputs/en-form/filled.docx --native examples/table-flags.json --enable-native --out outputs/en-table
 ~~~
 
-## Native operations and proofs
+## Enable native operations
 
-| Operation | Check before writing |
-| --- | --- |
-| Heading numbers | Confirm levels 1–9, prefixes and existing lists. |
-| Sections and page numbers | Check section breaks, headers, footers, page starts and notes. |
-| Captions | Verify chapter numbering, bookmarks and the intended object. |
-| Equations | Check native math objects, labels and references. Inspect long formulas visually. |
-| Tables | Check repeated headers, row breaks, numeric alignment and continued tables. Merged and nested cells may prevent restructuring. |
-| References | Verify entry boundaries and citation targets. Preserve citation manager fields. |
-| Page proofs | Word can reopen a trusted copy and export PDF. Inspect flagged pages, missing glyphs and spacing. |
-| Compatibility | Compare independently exported PDFs of the same document. |
+Use `audit --native` with your plan to check it first. To write changes to a copy, use `apply` with `--enable-native` and set `"apply":true` in each operation you authorize.
 
 After a structural edit, use `result-map.json` and `recheck-native.json` to audit the output. Check new positions before authorizing another write. Replaying old coordinates can target a different paragraph or table.
 
@@ -80,7 +133,7 @@ Save this read-only example as plan.json. For your own file, run `.\.venv\Script
 }
 ~~~
 
-This example expects headings like Chapter 1: Methods, followed by 1.1 Data. Use en, de, fr, es or it for Chapter, Kapitel, Chapitre, Capítulo or Capitolo. Omit suffix for Chapter 1 Methods. A period is also supported. Map localized headings to h1, h2 and so on when necessary. Roman numerals, appendix labels, mismatched prefixes and complex headings require review. Conversion creates a list starting at one and can renumber gaps. Verify the displayed numbers and the surrounding text in Word. To write, add `"apply":true` only to confirmed operations and use the apply command with --enable-native and a new output directory.
+This example expects headings like `Chapter 1: Methods`, followed by `1.1 Data`. Use `en`, `de`, `fr`, `es` or `it` for Chapter, Kapitel, Chapitre, Capítulo or Capitolo. Omit `suffix` for `Chapter 1 Methods`. A period is also supported. Map localized headings to `h1`, `h2` and so on when necessary. Roman numerals, appendix labels, mismatched prefixes and complex headings require review. Conversion creates a list starting at one and can renumber gaps. Verify the displayed numbers and the surrounding text in Word.
 
 Caption and equation links support chapter-based numbers such as Table 1.2 and Eq. (1.3). A document-wide sequence such as Figure 7 may be converted to chapter numbering if caption writes are enabled. Review the numbering convention first. Numeric bibliography checks focus on bracketed entries and first-citation order. They do not certify APA, MLA, IEEE or any publisher's style. Native citation conversion uses superscripts and needs explicit source locations. Leave it disabled for inline or author–date conventions.
 
@@ -112,5 +165,7 @@ On supported commands, `--strict` returns 0 for a pass and 2 for the other three
 Keep full reports, logs, files, maps and profiles private. For feedback, use the [local draft tool](FEEDBACK.md) with `summary.json`, which contains only the version, verdicts and counts.
 
 ## Development
+
+**Beta verification.** The v0.1.0-beta.1 download passed 207 tests on each of Python 3.11 and 3.12 on Windows. A separate synthetic manuscript exercised all six native operations over three runs, using updated mappings for each recheck. The runs made 15, 0 and 0 changes respectively. The two-page PDF exported by desktop Word 16 still had a gap on the first page flagged for review. Test pagination with your own files in the target environment.
 
 With the full dependencies installed, run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Tests use synthetic files. Desktop Word verification is separate. See the [source archive checklist](RELEASE.md) and [MIT license](LICENSE). User files, fonts, Office resources and third-party dependencies are outside the source archive.
