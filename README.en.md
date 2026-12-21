@@ -1,16 +1,14 @@
 # Word Format Skill · Format and proof Word documents
 
-**v0.1.0-beta.2 is a local candidate.** The download below still points to the published Beta 1. See the [cross-platform guide](references/portable.md) for diagnostics, sample selection, document-bound plans, headers and footers, basic MathML and cover checks.
+[中文](README.md) · **[Download Beta 2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
 
-Review protected front matter and confirm dotted chapter headings before numbering. For LibreOffice, run the [six equation export checks](references/portable.md#libreoffice-math) to catch missing formulas when Math is unavailable.
+**Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the font size of level-one headings, or connect chapter numbering, captions, equations, continued tables and citations across a manuscript. Word Format Skill saves a new DOCX, reopens it to check the result and produces searchable English and Chinese reports.
 
-**Start with a Word template from your university, publisher or team. See where your draft differs, then choose what to change.** Adjust just the size of chapter headings, or plan numbering, captions and cross-references across a whole manuscript. The tool saves a new DOCX and reopens it to check the result.
+[Describe the job in Codex](#prompts-to-try-in-codex) or use the local CLI. Once dependencies are installed, you can learn a template, audit a DOCX, apply formatting and scan an existing PDF offline. Refreshing fields and exporting through desktop Word requires Windows.
 
-[中文](README.md) · [Install and upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Known issues](KNOWN_ISSUES.md) · [Feedback](FEEDBACK.md)
+**[v0.1.0-beta.2 pre-release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2)**　Select representative paragraphs from inconsistent templates, protect business covers with two field categories, check that a plan belongs to the current draft and import basic MathML on Linux. Screen PDF proofs for split covers, possible overlays, cropped table rules and missing expected fonts. [Cross-platform guide](references/portable.md) · [Known issues](KNOWN_ISSUES.md)
 
-[Download v0.1.0-beta.1 and checksum](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · [Try the demo](#try-the-complete-workflow) · [Report a bug or suggest a feature](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [Report a security concern](SECURITY.md)
-
-Use the [Codex skill](#prompts-to-try-in-codex) or the local command line. Once dependencies are installed, the CLI can extract rules, audit DOCX structure and apply routine formatting offline without Word or an account. Review the [English or Chinese reports](#read-the-results) in your browser.
+**One manuscript, three passes.** A synthetic document contained 100 paragraphs, 9 tables, 13 inline objects and 2 sections. With chapter headings confirmed, the first pass handled **20 captions and 16 references**. The next two passes made **zero further edits**. In the PDF exported by Word, all 16 links led to the correct caption pages. [Six native operations](#six-native-word-operations) · [Feedback](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [Private security reports](SECURITY.md)
 
 ## Before and after
 
@@ -49,10 +47,21 @@ These excerpts come from the [Book exchange demo](#try-the-complete-workflow). T
 | Match a thesis to a sample document | Trace inherited styles in a DOCX or DOTX template. Learn separate rules for abstracts, keywords, headings, body text and references. See where samples disagree before adopting a rule. |
 | Fix headings in an otherwise finished draft | Pick paragraph roles and individual properties, such as font, size, weight, line spacing, indentation or paragraph spacing. Mark front matter to protect it from routine style edits. |
 | Keep up with changing submission guidelines | Save versions, compare requirements and revise individual rules. Inspect the values behind each rule in `evidence.json`. |
-| Reuse a monthly report | Fill single-line slots such as `{{month}}` in paragraphs and tables. Learn separate styles for header and data rows in selected tables. |
+| Reuse a monthly report | Fill single-line slots such as `{{month}}` in paragraphs, tables and plain headers or footers. Require an exact match count for a literal correction. Complex fields and text boxes stay protected. |
 | Check a document before submission | Run a read-only audit. See the location, actual value, expected value and items needing review. Check the PDF page by page or compare exports from two computers. |
 
 **Will a size change erase bold emphasis?** Consider a paragraph with one bold phrase and a uniform font size. If you request both a size and a weight change, the style pass changes the size, keeps the existing emphasis and flags the mixed weight for review. [More on mixed formatting and inheritance (Chinese)](references/styles.md)
+
+## Work with an inconsistent template
+
+Suppose a sample report mixes 12 pt paragraphs with 10.5 pt quotations and table notes. You can trace the examples before deciding which rule belongs to the body.
+
+1. **Locate the conflict.** Run `inspect` and `learn` on the template. Use `conflict_examples` in `evidence.json` to find the paragraphs behind each value. Keep any short text previews from `--preview` private.
+2. **Choose examples for one role.** Preserve the digest in the template’s `samples.json`, set a selection such as `"roles": {"body": [4, 8, 10]}` and create another version with `learn --samples`. Other roles still learn from their usual examples. The target draft has its own map and edit scope.
+3. **Protect the cover and inline formatting.** Confirm the first body paragraph. Any two of Report Title, Prepared by and Date can trigger cover protection. Set `protect_through` for a single field, a value on another line or extra signatures. Use `--roles body --only size_pt` to change body size while preserving superscripts, subscripts and protected character styles.
+4. **Verify the targets.** Choose operations in the draft’s `native-plan.json`. Add `--require-bound-plan` to reject stale paragraph or table positions. Recheck the saved copy with its new map and plan after splitting tables or inserting sections, then verify page numbers, equations and links in the proof.
+
+[Sample selection and binding](references/portable.md) · [Profiles and versions](references/profiles.md) · [Native options](references/native.md)
 
 ## Six native Word operations
 
@@ -71,6 +80,14 @@ All six operations support read-only checks. [Choose which operations to enable]
 
 - **Inspect one export.** `scan` flags pages with possible missing glyphs, field errors, clipped text or images, blank pages, unusual gaps and headings separated from their text.
 - **Compare two exports.** `compare` checks page count, paper size, text, fonts, character positions and page images across independent PDFs of the same draft. This can reveal layout shifts even when the words match.
+
+**Check the cover, tables and fonts together.** Add `--expect-cover-lines` when the design calls for form lines. Repeat `--expect-font` for each expected PDF font name. In a Python environment with the full dependencies, substitute your file and font for those below.
+
+~~~sh
+python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font SimSun --strict --out preflight
+~~~
+
+The scanner flags some overlays, parallel lines crossing the crop box and missing expected fonts. It checks the line above a likely page number for stranded characters. A font name can occur in the file even when some glyphs use a substitute. Run the [LibreOffice Math export checks](references/portable.md#libreoffice-math) before relying on equation output. [PDF checks and limits](references/proof.md)
 
 Use existing PDFs directly. To make a proof from a trusted file, `render` uses desktop Word on Windows to update common fields in a temporary copy, save it, reopen it and export a PDF. **Check pagination and references in the target application before printing or submitting.**
 
@@ -194,12 +211,14 @@ The offline pages `report.en.html` and `report.html` link to each other. The Eng
 | Review required | 需复核 | Resolve ambiguous items manually. |
 | Insufficient evidence | 证据不足 | Check the scope or supply a missing proof. |
 
-On supported commands, `--strict` returns 0 for a pass and 2 for the other three outcomes. Syntax errors can also return 2, so check for a newly generated report first. Operational failures generally return 1. Without strict mode, a successful run can still report mismatches.
+With `--strict`, a passing report returns 0 and other verdicts return 2. Put `--batch` before the command to distinguish a non-passing strict report (3), invalid arguments (2) and operation errors (1). Always read the verdict in default mode.
+
+The optional `warning_codes` array in `summary.json` flags uncertain roles or front matter (`mapping.uncertain`) and unbound plans (`plan.unbound`). Review the map and planned positions before continuing.
 
 Keep full reports, logs, files, maps and profiles private. For feedback, use the [local draft tool](FEEDBACK.md) with `summary.json`, which contains only the version, verdicts, counts and applicable predefined warning codes.
 
 ## Development
 
-**Beta verification.** The v0.1.0-beta.1 download passed 207 tests on each of Python 3.11 and 3.12 on Windows. A separate synthetic manuscript exercised all six native operations over three runs, using updated mappings for each recheck. The runs made 15, 0 and 0 changes respectively. The two-page PDF exported by desktop Word 16 still had a gap on the first page flagged for review. Test pagination with your own files in the target environment.
+**Beta 2 verification.** All 256 tests passed on Windows with Python 3.11 and 3.12. On Linux under WSL with Python 3.12, 254 passed and two tests requiring an Office stylesheet were skipped. On separate three-page proofs exported by Word and LibreOffice, the scanner flagged only the genuine short line on page 2. Check custom footers and complex tables visually.
 
 With the full dependencies installed, run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Tests use synthetic files. Desktop Word verification is separate. See the [source archive checklist](RELEASE.md) and [MIT license](LICENSE). User files, fonts, Office resources and third-party dependencies are outside the source archive.

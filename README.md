@@ -1,16 +1,14 @@
 # Word Format Skill · Word 模板排版与校样
 
-**v0.1.0-beta.2 本地候选版，尚未发布。** [Linux 与复杂模板操作指南](references/portable.md)涵盖环境自检、代表段落选样、文档绑定计划、页眉页脚、基础 MathML 和封面检查。下方下载入口仍指向已发布的 Beta 1。
+[English](README.en.md) · **[下载 Beta 2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
 
-新版支持保护疑似前置页和识别已确认的数字加点章号。用 LibreOffice 导出时，建议先跑[六组公式对照](references/portable.md#libreoffice-math)，检查缺失 Math 组件造成的公式空白。
+**给一份 Word 模板，先查稿件哪里不合要求，再只改你选中的部分。** 小到只改一级标题的字号，大到把一篇论文的多级编号、图表题注、公式、续表和文献引用连起来。原稿保留，工具另存 DOCX 副本，重新打开检查，并生成能搜索、能定位的中英文报告。
 
-**给它一份学校、期刊或公司的 Word 模板，先看自己的稿件差在哪里，再选要改的部分。** 可以只改一级标题的字号，也可以按计划处理整篇论文的编号、题注和交叉引用。修改写入新副本，工具会重新打开副本检查结果。
+可以在 [Codex 里直接描述任务](#在-codex-里可以这样说)，也可以使用本地命令行。装好依赖后，学习模板、检查 DOCX、套用格式和扫描已有 PDF 都能离线运行。用桌面 Word 刷新域和导出校样需要 Windows。
 
-[English](README.en.md) · [安装与升级](INSTALL.md) · [版本记录](CHANGELOG.md) · [已知问题](KNOWN_ISSUES.md) · [反馈](FEEDBACK.md)
+**[v0.1.0-beta.2 预发布版](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2)**　从混排模板里挑选代表段落，保护只有两类字段的中英文商务封面，按文档摘要核对专项计划，在 Linux 导入基础 MathML。校样会标出疑似封面拆页、文字遮挡、表格线越界和指定字体缺失的页码或检查项。[跨平台操作指南](references/portable.md) · [已知问题](KNOWN_ISSUES.md)
 
-[下载 v0.1.0-beta.1 与校验文件](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · [试跑示例](#先看一次完整流程) · [提交问题或建议](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [报告安全问题](SECURITY.md)
-
-可以在 [Codex 里直接描述任务](#在-codex-里可以这样说)，也可以运行本地命令行。装好依赖后，命令行提取模板、检查 DOCX 结构和调整常规格式无需安装 Word、登录账号或联网。检查结果可在[中英文离线报告](#如何看报告)中查看。
+**一次长文档实测**　合成稿含 100 个段落、9 张表、13 个嵌入对象和 2 个节。指定章标题后，首轮处理 **20 个题注和 16 个引用**，第二、三轮均为 **0 处新增修改**。Word 导出的 PDF 中，16 个链接全部跳到对应题注所在页。[查看六个专项](#六个-word-原生专项) · [提交问题或建议](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [私密安全反馈](SECURITY.md)
 
 ## 修改前后对比
 
@@ -49,10 +47,21 @@
 | 学校给了一份范文，要按它排论文 | 从 DOCX 或 DOTX 追溯样式继承，分别提取中英文摘要、关键词、各级标题、正文和参考文献等格式。样本相互矛盾时，保留分歧供你核对 |
 | 导师只要求调整标题，其他地方已经定稿 | 指定段落类型和属性，单独调整字体、字号、粗体、行距、缩进或段前段后间距。可在映射中标出需要保护的前置段落 |
 | 同一模板要反复用，还要区分不同年份 | 保存多个规则版本，比较新旧要求，按正式规范修订其中几项。可在 `evidence.json` 里追查每条规则的样本取值 |
-| 每月都要交同一张报表 | 用数据填写正文和表格里的 `{{月份}}` 等单行占位符。可分别学习指定表格的表头和数据行格式 |
+| 每月都要交同一张报表 | 在正文、表格及普通页眉页脚填写 `{{月份}}` 等单行槽位。更正固定文字时，可要求匹配次数与预期一致。页眉中的复杂域和文本框保留 |
 | 交稿前只想找问题 | 先做只读检查，按位置查看实际值、目标值和待复核项。需要看分页时，再逐页检查 PDF，或对比两台电脑导出的校样 |
 
 **同一句话里只有几个词加粗，统一字号会怎样？** 如果这段文字字号一致、粗细混用，即使同时要求统一字号和粗细，常规排版也只调整字号，保留局部加粗并把粗细列为待复核。[查看混合格式与继承规则](references/styles.md)
+
+## 用 Beta 2 处理一份复杂模板
+
+假设范文里有几段正文是 12 磅，另几段是 10.5 磅。直接照抄其中一段，可能把引文或表注的格式套进正文。可以按下面的顺序处理。
+
+1. **找到差异来源。** 对模板运行 `inspect` 和 `learn`。在 `evidence.json` 的 `conflict_examples` 里，按段号找到冲突样本。加 `--preview` 可在本机看到短预览，清单应留在本地。
+2. **只选有代表性的样本。** 在该模板自己的 `samples.json` 中保留摘要，设置如 `"roles": {"body": [4, 8, 10]}`，再用 `learn --samples` 生成新版本。其他角色继续正常学习。模板样本段号只决定学什么，修改范围由目标稿的映射和命令选项决定。
+3. **保护前置页和段内格式。** 先在目标稿检查正文起点。报告题目、编制单位、日期中出现两类时可自动保护封面。只有一个字段、值另起一行或另有签名页时，手动设置 `protect_through`。只改正文字号用 `--roles body --only size_pt`，保留上下标及受保护的独立字符样式。
+4. **检查引用并复查新稿。** 用目标稿的 `native-plan.json` 选择专项，加 `--require-bound-plan` 拒绝过期段号和表号。拆表或插入分节后，用新稿的映射和复查计划检查目标。最后在校样中验证页码、公式和引用落点。
+
+[选样与文档绑定示例](references/portable.md) · [规则与版本](references/profiles.md) · [原生专项参数](references/native.md)
 
 ## 六个 Word 原生专项
 
@@ -71,6 +80,14 @@
 
 - **看一份稿件的每一页。** `scan` 按页标出疑似缺字、域错误、文字或图片越界、空页、异常留白、标题与下文分离等问题，方便回到原页核实。
 - **看同一稿件在两套环境里的差异。** `compare` 对比两份独立导出的 PDF，检查页数、纸张尺寸、文字、字体、字符位置和页面图像。即使文字相同，也能检查位置变化。
+
+**封面、表格和字体一起查。** 对有填写线要求的封面使用 `--expect-cover-lines`，用可重复的 `--expect-font` 核对 PDF 实际字体名。例如在已安装依赖的 Python 环境中运行下列命令。请把文件和字体替换成自己的要求。
+
+~~~sh
+python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font SimSun --strict --out preflight
+~~~
+
+校样会提示部分图文遮挡、越界平行线和缺失字体。识别出可能的数字页码后，仍检查它上方是否只剩一两个字。字体名在全文出现不能证明每个字都用了该字体。导出公式前请先做 [LibreOffice Math 对照](references/portable.md#libreoffice-math)。[校样检查范围](references/proof.md)
 
 已有 PDF 可直接检查。需要从可信文稿生成校样时，`render` 在 Windows 上调用桌面 Word，在临时副本中更新常用域、保存、重开并导出 PDF。**结构检查通过后，提交或打印前仍要在目标软件中核对分页和引用。**
 
@@ -170,11 +187,12 @@
 
 - `report.html` 和 `report.en.html` 可离线切换语言，筛选“待复核”“未实测”和“不符合”。检查原文、样式名和部分技术值保留原语言。
 - 自动化可读 `report.json` 或 `report.en.json`。两者的检查编号相同。英文少数说明给出核查建议，详细依据见中文 JSON。`changes` 是操作记录，`checks` 是复查结果。
-- 支持 `--strict` 的命令在范围内通过时返回 0，存在问题或证据不足时返回 2。参数错误也可能返回 2，先确认本次报告是否生成。执行错误一般返回 1。默认模式下返回 0 仍需检查结论。
+- 常规模式的 `--strict` 在范围内通过时返回 0，其他结论返回 2。加 `--batch` 后，非通过结论返回 3，参数错误返回 2，运行错误返回 1。默认模式下返回 0 仍要看结论。
+- 自动化工具可读取 `summary.json` 的可选 `warning_codes`。遇到 `mapping.uncertain` 请核对角色和前置页边界，遇到 `plan.unbound` 请核对专项计划的段号和表号。
 - 完整报告和日志可能含原文、模板名称或路径。反馈请优先使用 `summary.json`，它只含版本、结论、计数及适用的固定风险代码。参见[本地反馈草稿](FEEDBACK.md)。
 
 ## 开发与分发
 
-**Beta 实测范围**　从 GitHub 下载的 v0.1.0-beta.1 在 Windows 的 Python 3.11 和 3.12 环境中各通过 207 项测试。另一份合成稿同时启用六个原生专项，每轮按新映射复查，连续三轮分别修改 15、0、0 处。桌面 Word 16 导出的两页校样仍有一处首页留白被标为需复核。其他环境的分页效果请用自己的文件验证。
+**Beta 2 验收**　Windows Python 3.11、3.12 各通过 256 项测试。WSL Linux Python 3.12 通过 254 项，跳过 2 项依赖 Office 转换样式表的测试。Word 和 LibreOffice 导出的三页校样都只标出了第 2 页真正的短行。自定义页脚和特殊表格仍需逐页核对。
 
 完整依赖安装后运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`。测试采用合成文稿。桌面 Word 校样单独验证。发布准备见[构建与署名检查](RELEASE.md)，源码许可见 [MIT](LICENSE)。用户文档、字体、Office 资源和外部依赖未包含在源码包中。

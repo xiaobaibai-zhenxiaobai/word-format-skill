@@ -2,7 +2,7 @@
 
 [中文说明](README.md) · [English guide](README.en.md) · [反馈 / Feedback](FEEDBACK.md)
 
-## v0.1.0-beta.2 本地候选版 · Unreleased
+## [v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) · 预发布版 / Pre-release
 
 无章商务报告需确认报告题目、编制单位和日期是否集中在开头。识别到其中两类即可保护。只有一类字段、值分行或署名另起一页时请显式指定前置页范围。页底孤立数字可能被当作页码，请核对实际表格和数字结果。旧式扁平计划与缺摘要的新版计划处理方式不同，见[计划格式](references/portable.md)。PDF 的绘制顺序、越界线和预期字体检查仅提示部分风险。单元格内部截断、透明蒙版及逐字字体替代仍需人工检查，详见[校样说明](references/proof.md)。
 

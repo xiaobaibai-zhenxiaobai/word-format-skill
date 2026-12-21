@@ -2,7 +2,9 @@
 
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-This is an unpublished local candidate. After installation run `python scripts/main.py --check-env`. See the [cross-platform guide](references/portable.md).
+Get the [ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip) and [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) from the [Beta 2 pre-release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2). Install in a new directory and keep the previous template library. Run `python scripts/main.py --check-env` and see the [cross-platform guide](references/portable.md).
+
+The verified ZIP retains some candidate wording and older links to preserve the original checksum. Use this page and the [Beta 2 changelog](CHANGELOG.md) for current instructions.
 
 ## Choose a setup
 

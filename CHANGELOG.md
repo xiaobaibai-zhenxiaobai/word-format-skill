@@ -2,17 +2,44 @@
 
 [中文说明](README.md) · [English guide](README.en.md) · [已知问题 / Known issues](KNOWN_ISSUES.md)
 
-## v0.1.0-beta.2 · 本地候选版 / Unreleased
+## [v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) · 2026-12-21 · 预发布版 / Pre-release
 
-- 无章商务报告仅有两类封面字段时也可触发保护。减少页脚页码的孤字误报。命令行、双语报告及摘要统一使用固定风险代码。区分旧式扁平计划、缺失摘要和过期摘要，解释只读检查不创建公式书签。PDF 新增前景覆盖、平行线越界风险及可选的 `--expect-font` 检查。[查看适用范围](references/proof.md)。
-- Protected business covers with two field categories. Reduced false alarms on page numbers and aligned warning codes across the CLI, reports and summary. Clarified native plan and equation audit messages. PDF checks flag potential foreground overlaps, cropped rules and missing requested font names. See [scope and limitations](references/portable.md).
+[下载 ZIP · Download](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip) · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) · [中文安装](INSTALL.md) · [English setup](INSTALL.en.md) · [已知问题 / Known issues](KNOWN_ISSUES.md)
 
-- 加强封面、评语和签字区的默认保护。已确认的一级标题支持半角或全角点号。PDF 可识别与值紧连的常见字段，并提示部分跨页情况。新增 LibreOffice Math 组件检查和六组公式导出对照。
-- Added front matter safeguards, dotted chapter prefixes on confirmed headings, checks for filled cover labels and a LibreOffice Math export probe. Chained regressions cover selective edits and all six native modules with an actual table split.
+### 中文
 
-- 可从同一模板选择代表段落，查看冲突来源。绑定文档摘要的专项计划会拒绝过期坐标。支持将已确认为一级标题的“一、”式章号用于题注。未确认的重复题号保留待核。
-- 支持指定页眉页脚槽位、按次数核验的原文替换、基础 MathML 离线导入、封面拆页和填写线风险提示。PDF 行组优先使用文字基线，减少行尾标点被误判为孤行。新增环境检查与可选批处理退出码。详见[跨平台操作](references/portable.md)。
-- Choose representative paragraphs, inspect conflicting samples and bind native plans to a document digest. New options cover plain header and footer text, basic MathML, cover checks, environment diagnostics and machine-readable command errors. See the [cross-platform guide](references/portable.md).
+**先选样，再套用。** 模板中混有引文、表注或特殊正文时，用 `evidence.json` 查看冲突值及其样本位置。用 `learn --samples` 只指定某类段落的学习样本。其他角色仍可照常提取。可单独填写普通页眉页脚槽位，并按预期出现次数校验原文替换。
+
+**减少误改。** 保护课程报告封面、评语和签字区。无章商务报告开头的标题、编制方、日期中出现两类即可触发保护。重复日期只算一类。正文起点不明确时，报告列出该段实际角色。只有一类字段、值另起一段或附加签名页时，请设置 `protect_through`。
+
+**让编号和引用保持关联。** 确认为一级标题后，支持 `一、`、`1.`、`1．` 等章号用于图、表和公式。可按文档摘要绑定专项计划，拒绝过期位置。只读检查明确说明不会创建公式书签。结构写入后可按新映射复查。
+
+**跨平台校样。** 新增环境自检、基础 MathML 本地转换和六组 LibreOffice 公式导出对照。PDF 能提示拆页封面、缺失填写线、局部遮挡、越界平行线和未找到的指定字体。行组按基线归并，减少标点和数字页码误报。复杂表格和截图仍需目视复核。
+
+**批量验收。** `--batch` 提供机器可读的命令错误。配合 `--strict` 可区分报告未通过与命令失败。双语报告和摘要可核对固定风险代码。反馈草稿只导入预设结论、计数及允许的风险代码。
+
+### English
+
+- **Select examples by role.** Trace conflicting values in `evidence.json`. Use `learn --samples` to choose representative paragraphs while other roles retain their usual scope. Fill plain header and footer slots or verify the match count for a literal correction.
+- **Protect front matter.** Guard course covers, evaluation blocks, signatures and business covers with two of three field categories. Review the actual role at an uncertain boundary. Set `protect_through` for a single category, separate value lines or extra signatures.
+- **Keep references connected.** Use additional chapter prefixes on confirmed level-one headings. Bind plans to a document digest and reject stale positions. Read-only checks explain why no bookmark is created. Recheck a structural edit using the saved copy’s map.
+- **Proof across environments.** Check dependencies, import supported MathML offline and test six LibreOffice equation exports. Flag potential split covers, missing form lines, overlays, clipped rules and absent expected PDF fonts. Group punctuation by baseline and reduce false alarms on numeric footers.
+- **Automate reviews.** Use `--batch` with `--strict` to separate verdicts from command failures. Compare warning codes across the CLI, bilingual reports and summary. Feedback drafts accept only predefined verdicts, counts and permitted codes from summaries.
+
+### 验收 / Verification
+
+| 环境或场景 / Environment or fixture | 结果 / Result |
+| --- | --- |
+| Windows · Python 3.11 / 3.12 | 256 / 256 × 2 |
+| Linux (WSL) · Python 3.12 | 254 passed · 2 skipped (Office MML2OMML.XSL) |
+| 中英文缺项封面 / Six incomplete covers | 1 → 0 → 0 edits per sample |
+| 四种章号 / Four chapter formats | 36 → 0 → 0 edits per sample |
+| Word 导出 / Word PDF | 16 / 16 links reached the matching caption page |
+| LibreOffice + Math | 6 / 6 formula samples visible |
+
+升级前请保留旧版及模板库，在新目录安装，为当前稿件重新生成映射和专项计划。[查看跨平台示例](references/portable.md)
+
+Keep the previous installation and profile library. Install in a new directory and regenerate maps and plans for the current draft. [Cross-platform examples](references/portable.md)
 
 ## [v0.1.0-beta.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · 2026-12-21 · 预发布版 / Pre-release
 

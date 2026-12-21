@@ -1,6 +1,6 @@
 # Local source archive checklist
 
-Local candidate **v0.1.0-beta.2** is unpublished. The last public release is listed below.
+**[Word Format Skill v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2)** · Pre-release. Use this tag and the original compression runtime for a byte-for-byte rebuild of the reviewed ZIP. The main branch has the latest bilingual guides.
 
 ### Beta 2 validation notes · Beta 2 验证说明
 
@@ -12,7 +12,7 @@ LibreOffice Writer can export blank equations without its matching Math componen
 
 ### Archive checks · 打包检查
 
-**[v0.1.0-beta.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) · Pre-release · 2026-12-21.** Use the [changelog](CHANGELOG.md), [known issues](KNOWN_ISSUES.md), [feedback guide](FEEDBACK.md) and both installation guides ([中文](INSTALL.md), [English](INSTALL.en.md)) when preparing a local candidate.
+**[v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) · Pre-release · 2026-12-21.** Use the [changelog](CHANGELOG.md), [known issues](KNOWN_ISSUES.md), [feedback guide](FEEDBACK.md) and both installation guides ([中文](INSTALL.md), [English](INSTALL.en.md)) when preparing a local candidate.
 
 Run from the project root with Python 3.11 or later. Use a new output path outside the source directory.
 
@@ -21,7 +21,7 @@ python -m unittest discover -s tests -v
 python tools/build_release.py ../word-format-skill-v0.1.0-beta.2.zip
 ~~~
 
-The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.0-beta.1 tag and use the same compression runtime. The main branch includes documentation updates made after the release.
+The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.0-beta.2 tag and use the same compression runtime. The main branch includes documentation updates made after the release.
 
 Place a one-line `SHA256SUMS.txt` next to the ZIP. Use the printed lowercase hexadecimal digest, two spaces and the exact ZIP filename, with an LF line ending. The installation guides expect this pair. Keep test workspaces, local feedback and review logs separate.
 
@@ -48,6 +48,6 @@ The source ZIP contains no bundled third-party libraries, converters, binaries, 
 
 ## 本地打包核对
 
-[v0.1.0-beta.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.1) 于 2026-12-21 作为预发布版公开。复现附件时请使用该标签和相同的压缩运行环境。主分支已更新发布后的说明。源码采用 MIT 许可证，署名为 `Copyright (c) 2026 xiaobaibai-zhenxiaobai`。变更时同步复核 LICENSE、许可摘要、本说明和相关测试。新版本需另行核实贡献来源和必要的上游声明。候选目录仅保留 ZIP 与 SHA256SUMS.txt，验收记录另存。
+[v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) 于 2026-12-21 作为预发布版公开。复现附件时请使用该标签和相同的压缩运行环境。主分支已更新发布后的说明。源码采用 MIT 许可证，署名为 `Copyright (c) 2026 xiaobaibai-zhenxiaobai`。变更时同步复核 LICENSE、许可摘要、本说明和相关测试。新版本需另行核实贡献来源和必要的上游声明。候选目录仅保留 ZIP 与 SHA256SUMS.txt，验收记录另存。
 
 按清单构建，在独立目录解压安装，运行依赖检查、测试及中英文示例。核对 HTML 与 JSON、校验值和发布说明。清单包含[安全政策](SECURITY.md)，仓库专用的表单只保留在 .github 中。公开前核对敏感信息。启用 GitHub 私密漏洞报告后验证实际入口和通知设置。
