@@ -1,13 +1,28 @@
 # 更新记录 · Changelog
 
-## v0.1.0-beta.3 · 本地候选版 / Unpublished candidate
+## [v0.1.0-beta.3](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3) · 2026-12-22 · 预发布版 / Pre-release
 
-- 修订候选包在结论和首屏提示未核验属性及旧模板清单缺失，区分范围外与缺证据，解释镜像页边距和制表位的保留原因，并用相邻页的连续编号辅助识别位置偏高的页码。
-- Qualified passes now flag partial evidence or legacy profiles in both the verdict and report banner. Exclusions are separate from missing evidence. The report explains preserved tab stops and unspecified mirror margins. Consecutive numbers on adjacent pages help identify raised footers.
-- 增加双语属性覆盖明细、必查项与未核验警告，兼容旧模板库。六项常用排版属性支持学习、对比、局部写入和回读。新增八项中文段落设置及文档网格、镜像页边距的只读核验。[范围与限制](references/coverage.md)
-- Added per-role coverage, mandatory evidence and partial-coverage warnings. Six paragraph and cell properties support learning and selective edits. Eight East Asian paragraph flags plus section grids and mirrored margins are read-only. Relearn old profiles under a new version to capture these settings.
+[下载 ZIP · Download](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip) · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [中文安装](INSTALL.md) · [English setup](INSTALL.en.md) · [范围与限制 / Coverage](references/coverage.md)
 
-[中文说明](README.md) · [English guide](README.en.md) · [已知问题 / Known issues](KNOWN_ISSUES.md)
+### 中文
+
+- **六项局部排版。** 学习、对比、修改并回读段落底纹、段落边框、制表位、单元格底纹、单元格边框和垂直对齐。可以只改第一张表的表头，保留数据行、未指定的边和其他制表位。
+- **排版检查可以追溯到角色。** `capabilities` 列出 34 个可写样式键、10 个页面参数、10 个只读设置和 7 类检测提示。中英文报告和 `coverage.json` 按角色区分已比对、范围外、证据不足和缺少证据的必查项。每个物理格只执行一次格级规则。
+- **中文排版只读核验。** 对照模板检查中文与西文、数字间距，网格对齐、右缩进调整、禁则、西文换行和两项标点设置，同时检查分节网格与镜像页边距。保留原文和设置，实际断行仍需看校样。
+- **避免误读通过结论。** 报告首屏和结论标出部分属性未核验或旧模板缺少清单，解释哪些制表位和镜像页边距被保留。PDF 检查会参考相邻页连续数字判断位置偏高的页码，仍检查页码上方的真实短行。
+- **回归样例。** 六项新属性连续三轮修改 **6 → 0 → 0** 处。两个语言版本的示例分别为 **11 → 0 → 0**，各通过 28 项复查。另一个 82 行合成表格样本同时启用重复表头和禁止跨页拆行，修改 **8 → 0 → 0** 处。桌面 Word 导出四页，四页均有蓝底表头，80 条编号明细顺序完整。
+
+**升级提醒**　保留旧模板库，另学新版本以收集新增证据。自动化请读取 `warning_codes`，避免仅对比结论文字。`coverage.partial` 和 `coverage.legacy` 可随范围内通过出现。用 `--require-coverage` 强制要求证据，缺失时 `--strict` 返回 2，批处理返回 3。
+
+### English
+
+- **Six selective edits.** Learn, audit, apply and verify paragraph shading, paragraph borders, tab stops, cell shading, cell borders and vertical alignment. Target one table header while keeping data rows, unspecified edges and unrelated tab stops intact.
+- **Coverage by role.** `capabilities` lists 34 writable style keys, 10 page settings, 10 read-only settings and 7 effects flagged for review. Bilingual reports and `coverage.json` separate comparisons, exclusions, incomplete evidence and missing required checks. Cell rules run once per physical cell.
+- **East Asian typography.** Check spacing around Latin letters and digits, grid alignment, right-indent adjustment, line-break restrictions, word wrapping, two punctuation settings, section grids and mirror margins. These checks preserve the source settings. Review actual line breaks in the exported proof.
+- **Clearer verdicts and PDF checks.** Both the report banner and verdict flag incomplete coverage or a missing legacy inventory. The report explains preserved tab stops and mirror margins. Consecutive numbers on adjacent pages help identify raised footers while retaining checks for short lines above them.
+- **Three-pass results.** The six-property fixture produced **6 → 0 → 0** edits. Each language demo produced **11 → 0 → 0** with 28 checks passing. An 82-row synthetic table combined the new properties with repeating headers and row protection for **8 → 0 → 0** edits. Word exported four pages with the blue header on each and all 80 numbered entries in order.
+
+**Upgrading.** Keep older profiles and learn a new version to collect additional evidence. Read `warning_codes` before accepting a pass. Both `coverage.partial` and `coverage.legacy` can accompany passing results. Use `--require-coverage` to enforce essential evidence. Missing evidence returns 2 in strict mode or 3 in batch mode.
 
 ## [v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) · 2026-12-21 · 预发布版 / Pre-release
 

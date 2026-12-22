@@ -1,18 +1,23 @@
 # Word Format Skill · Format and proof Word documents
 
-**v0.1.0-beta.3 local candidate, unpublished.** See which rules were actually checked by role. Apply paragraph shading, borders and tab stops or cell shading, borders and vertical alignment. Check East Asian spacing, punctuation flags and grids without changing them. Run `python scripts/main.py capabilities` and use `--require-coverage` for mandatory evidence. [Coverage and examples](references/coverage.md) · Public downloads below remain on Beta 2.
+[中文](README.md) · **[Download Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
 
-**Reading the verdict**　Check the warning at the top of the report. A qualified pass covers the selected rules. Use `--require-coverage` together with `--strict` to require evidence for a property.
+**Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the header fill in a single table or connect chapter headings, captions, equation numbers, continued tables and citations throughout a manuscript. Word Format Skill preserves the original, saves a new DOCX, reopens it to verify the changes and produces searchable English and Chinese reports.
 
-[中文](README.md) · **[Download Beta 2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
+**[v0.1.0-beta.3 pre-release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3)** adds six selective edits, ten read-only checks for East Asian typography and document settings, and a breakdown of what was checked for each role. Mark essential properties as required. Missing evidence prevents a pass even when every other check succeeds.
 
-**Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the font size of level-one headings, or connect chapter numbering, captions, equations, continued tables and citations across a manuscript. Word Format Skill saves a new DOCX, reopens it to check the result and produces searchable English and Chinese reports.
+[Before and after](#before-and-after) · [Edit a table header](#change-only-the-header-fill-and-vertical-alignment) · [Six native Word operations](#six-native-word-operations) · [Prompts for Codex](#prompts-to-try-in-codex) · [Cross-platform guide](references/portable.md)
 
-[Describe the job in Codex](#prompts-to-try-in-codex) or use the local CLI. Once dependencies are installed, you can learn a template, audit a DOCX, apply formatting and scan an existing PDF offline. Refreshing fields and exporting through desktop Word requires Windows.
+| Your document | What you can do |
+| --- | --- |
+| Thesis or research paper | Trace style inheritance in DOCX or DOTX templates and learn separate rules for headings, body text, abstracts and captions. Convert typed heading numbers, align editable equations and link figure references and numeric superscript citations to their targets. |
+| Course or business report | Mark covers, assessment sheets and signature pages for protection. Standardize selected text while preserving local emphasis and scientific notation. Fill named slots in tables and ordinary headers or footers. |
+| Long tables | Select tables and header rows. Style headers and data cells separately. Repeat headers, keep rows together, align decimals and create continued tables at confirmed row breaks. |
+| Submission review | Compare actual and expected values by paragraph or cell. Locate potential overlays, cropped table rules and split covers in PDFs. Compare pagination, text positions and fonts across two exports of the same manuscript. |
 
-**[v0.1.0-beta.2 pre-release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2)**　Select representative paragraphs from inconsistent templates, protect business covers with two field categories, check that a plan belongs to the current draft and import basic MathML on Linux. Screen PDF proofs for split covers, possible overlays, cropped table rules and missing expected fonts. [Cross-platform guide](references/portable.md) · [Known issues](KNOWN_ISSUES.md)
+**An 82-row table over three passes.** Combining paragraph and cell formatting with repeating headers and row protection produced **8 → 0 → 0** changes. Desktop Word reopened the file and exported four pages. All four retained the blue header, and all 80 numbered detail rows appeared in order. Check pagination in the application used for delivery.
 
-**One manuscript, three passes.** A synthetic document contained 100 paragraphs, 9 tables, 13 inline objects and 2 sections. With chapter headings confirmed, the first pass handled **20 captions and 16 references**. The next two passes made **zero further edits**. In the PDF exported by Word, all 16 links led to the correct caption pages. [Six native operations](#six-native-word-operations) · [Feedback](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [Private security reports](SECURITY.md)
+After installation, template learning, DOCX formatting and existing PDF checks can run offline. Refreshing fields and exporting proofs through desktop Word requires Windows. [Known issues](KNOWN_ISSUES.md) · [Feedback](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [Private security reports](SECURITY.md)
 
 ## Before and after
 
@@ -43,6 +48,35 @@ Page 2 ends at S05. After confirming the break at S06 in the proof, we split the
 These excerpts come from the [Book exchange demo](#try-the-complete-workflow). The audit found 11 mismatches. After editing, all 28 checks passed in scope. Search for `style.size_pt` in both reports to see the heading change from 12 to 16 pt and the body text from 10 to 12 pt. Each run produces both language versions.
 
 ![The English audit shows two font-size mismatches. The Chinese recheck shows the heading and body text at their target sizes and 28 checks passed.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/reports-en.png)
+
+## Change only the header fill and vertical alignment
+
+Suppose the first row of table 1 is the header in both files. The template sets a light blue fill and vertical centering directly on populated, unmerged header cells. After [installation](INSTALL.en.md), check the table number and run the following from the project root. Use fresh output directories.
+
+~~~sh
+python scripts/main.py learn template.docx --cells 1:1 --name report --version v3 --library library
+python scripts/main.py audit draft.docx --profile library/report/v3 --cells 1:1 --roles custom-t1-head --only cell_shading,cell_vertical_align --out before
+python scripts/main.py apply draft.docx --profile library/report/v3 --cells 1:1 --roles custom-t1-head --only cell_shading,cell_vertical_align --require-coverage cell_shading,cell_vertical_align --strict --out after
+~~~
+
+`--cells 1:1` identifies one header row in table 1. `--roles custom-t1-head` selects that header, and `--only` limits edits to two properties. Our sample header cell had neither property set. The audit found two differences. Both checks passed when the tool reopened `after/formatted.docx` and read back fill `DDEEFF` and vertical alignment `center`. If the color comes from a theme or a table style, check for explicit values first.
+
+## What can the tool change and verify?
+
+Run `python scripts/main.py capabilities` for the current inventory. The counts below refer to rule keys, which vary in scope. [Property reference and examples](references/coverage.md)
+
+| Scope | How to use it |
+| --- | --- |
+| 34 writable style properties | In addition to fonts, indents and spacing, set paragraph shading, paragraph borders, tab stops, cell shading, cell borders and vertical alignment. Change selected edges while keeping other edges and unrelated tab stops. |
+| 10 page settings | Opt in with `--layout` for page size, margins and related settings. Check the section mapping first. |
+| 10 read-only settings | Check spacing between East Asian text and Latin letters or numbers, grid alignment, right-indent adjustments, line-break restrictions, word wrapping, punctuation overflow and compression, section grids and mirror margins. These checks leave text and settings intact. |
+| 7 effects flagged for review | Locate highlighting, single or double strikethrough, hidden text, subscript or superscript, character shading and table style references. |
+
+In `coverage.json`, `measured_by_role` lists properties compared, including mismatches. `excluded_by_role` identifies properties outside the selection. `unverified` tracks incomplete evidence, and `missing_required` singles out required properties that lack evidence. Existing profiles still work. Learn the original template under a new profile version to collect new evidence.
+
+**Reading a qualified pass.** A report can pass within scope and still warn about partial checks (`coverage.partial`) or a missing inventory in a legacy profile (`coverage.legacy`). Both return 0 in strict mode. For automated checks, read `warning_codes` and use `--require-coverage` for essential properties. Missing required evidence returns 2 with `--strict` or 3 in batch mode. Run `audit` first. A strict exit code does not roll back files written by `apply`.
+
+**One manuscript, three passes.** A synthetic document contained 100 paragraphs, 9 tables, 13 inline objects and 2 sections. With chapter headings confirmed, the first pass handled **20 captions and 16 references**. The next two passes made **zero further edits**. In the PDF exported by Word, all 16 links led to the correct caption pages.
 
 ## What would you like to do?
 
@@ -104,10 +138,11 @@ Use existing PDFs directly. To make a proof from a trusted file, `render` uses d
 > Compare the PDFs I exported at home and at the office. List the pages where pagination, fonts or text positions differ.
 
 <details>
-<summary>Find all 13 commands by task</summary>
+<summary>Find all 14 commands by task</summary>
 
 | Task | Commands |
 | --- | --- |
+| List writable properties, read-only settings and detected effects | `capabilities` |
 | Inspect structure and learn rules | `inspect` · `learn` |
 | List, revise and compare profiles | `list` · `revise` · `diff` |
 | Audit a file or edit and recheck a copy | `audit` · `apply` |
@@ -225,6 +260,6 @@ Keep full reports, logs, files, maps and profiles private. For feedback, use the
 
 ## Development
 
-**Beta 2 verification.** All 256 tests passed on Windows with Python 3.11 and 3.12. On Linux under WSL with Python 3.12, 254 passed and two tests requiring an Office stylesheet were skipped. On separate three-page proofs exported by Word and LibreOffice, the scanner flagged only the genuine short line on page 2. Check custom footers and complex tables visually.
+**Beta 3 verification.** Windows with Python 3.11 passed 272 tests. Linux under WSL with Python 3.12 passed 270 and skipped two requiring an Office conversion stylesheet. The six new properties produced **6 → 0 → 0** edits. Checks of the ten read-only settings found the seeded mismatch in all three passes and left document parts unchanged.
 
 With the full dependencies installed, run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Tests use synthetic files. Desktop Word verification is separate. See the [source archive checklist](RELEASE.md) and [MIT license](LICENSE). User files, fonts, Office resources and third-party dependencies are outside the source archive.

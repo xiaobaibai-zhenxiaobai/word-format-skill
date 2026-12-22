@@ -2,7 +2,7 @@
 
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-Use the supplied local candidate ZIP and SHA256SUMS.txt. Install in a new directory and keep the previous profile library. This build is unpublished. Run `python scripts/main.py --check-env` and see the [cross-platform guide](references/portable.md).
+Download the [Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip) and [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) into a fresh directory. The verified archive retains its candidate labels and earlier download links to preserve the tested bytes. Follow the [current installation guide](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.en.md). Run `python scripts/main.py --check-env` after installation. See the [cross-platform guide](references/portable.md).
 
 ## Choose a setup
 

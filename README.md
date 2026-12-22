@@ -1,18 +1,23 @@
 # Word Format Skill · Word 模板排版与校样
 
-**v0.1.0-beta.3 本地候选版，尚未发布。** 现在可以看清每个角色实际核验了哪些属性，单独修改段落底纹、边框、制表位和单元格底纹、边框、垂直对齐。中西文和数字间距、禁则、网格等只读检查不会改变原稿。用 `python scripts/main.py capabilities` 查看支持范围，用 `--require-coverage` 指定必查项。[属性清单与示例](references/coverage.md) · 下方公开下载仍为 Beta 2。
+[English](README.en.md) · **[下载 Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
 
-**读懂结论**　“范围内通过（部分属性未核验）”会在报告顶部列出未核验项。旧模板缺少属性清单时，结论会明确提示。两种情况的已选规则均可通过。要把某项设为验收条件，请用 `--require-coverage` 配合 `--strict`。
+**给一份 Word 范文，找出稿件和模板的差别，再只改你指定的部分。** 可以只改第一张表的表头底色，也可以把整篇论文的多级标题、图表题注、公式编号、跨页续表和文献引用连起来。工具保留原稿，另存 DOCX，重新打开副本逐项复查，并生成可搜索的中英文报告。
 
-[English](README.en.md) · **[下载 Beta 2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
+**[v0.1.0-beta.3 预发布版](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3)**　新增 6 项可控修改、10 项中文排版与文档设置检查，以及按正文、标题、表头等角色展开的核验记录。提交前可以把关键要求设为必查项。缺少证据时，即使其他检查全部合格，也无法通过验收。
 
-**给一份 Word 模板，先查稿件哪里不合要求，再只改你选中的部分。** 小到只改一级标题的字号，大到把一篇论文的多级编号、图表题注、公式、续表和文献引用连起来。原稿保留，工具另存 DOCX 副本，重新打开检查，并生成能搜索、能定位的中英文报告。
+[看修改前后](#修改前后对比) · [只改表头的例子](#只改表头的底色和垂直对齐) · [六个 Word 原生专项](#六个-word-原生专项) · [在 Codex 里使用](#在-codex-里可以这样说) · [跨平台指南](references/portable.md)
 
-可以在 [Codex 里直接描述任务](#在-codex-里可以这样说)，也可以使用本地命令行。装好依赖后，学习模板、检查 DOCX、套用格式和扫描已有 PDF 都能离线运行。用桌面 Word 刷新域和导出校样需要 Windows。
+| 排版任务 | 可以直接做什么 |
+| --- | --- |
+| 论文交稿 | 从 DOCX 或 DOTX 追溯样式继承，按章节学习标题、正文、摘要和题注的规则。处理手打章号、可编辑公式、图表交叉引用和可跳转的数字文献上标 |
+| 课程与商务报告 | 标记封面、评语和签字页的保护范围。批量统一标题和正文，保留段内不同的强调及科学记号，填写表格和普通页眉页脚中的固定槽位 |
+| 报表与长表 | 指定表号和表头行数，分开控制表头与数据行的底纹、边框和垂直对齐。按需启用重复表头、三线表、小数点对齐或按确认的行号生成续表 |
+| 交付验收 | 按段落、单元格和页码核对实际值与目标值。筛查 PDF 遮挡、越界表线和疑似封面拆页，比较同一稿件在两套环境中的分页、文字位置与字体 |
 
-**[v0.1.0-beta.2 预发布版](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2)**　从混排模板里挑选代表段落，保护只有两类字段的中英文商务封面，按文档摘要核对专项计划，在 Linux 导入基础 MathML。校样会标出疑似封面拆页、文字遮挡、表格线越界和指定字体缺失的页码或检查项。[跨平台操作指南](references/portable.md) · [已知问题](KNOWN_ISSUES.md)
+**实测一张 82 行长表。** 把段落和单元格格式与重复表头、禁止跨页拆行一起处理，连续三轮的修改数为 **8 → 0 → 0**。桌面 Word 重开并导出 4 页，四页均保留蓝底表头，80 条编号明细顺序完整。分页仍需在交付软件中复核。
 
-**一次长文档实测**　合成稿含 100 个段落、9 张表、13 个嵌入对象和 2 个节。指定章标题后，首轮处理 **20 个题注和 16 个引用**，第二、三轮均为 **0 处新增修改**。Word 导出的 PDF 中，16 个链接全部跳到对应题注所在页。[查看六个专项](#六个-word-原生专项) · [提交问题或建议](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [私密安全反馈](SECURITY.md)
+安装依赖后，可在本地离线学习模板、排版、检查已有 PDF。通过桌面 Word 刷新域和导出校样需要 Windows。[已知问题](KNOWN_ISSUES.md) · [提交问题或建议](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/issues/new/choose) · [私密安全反馈](SECURITY.md)
 
 ## 修改前后对比
 
@@ -44,6 +49,35 @@
 
 ![中文初检报告显示标题和正文字号不符，英文复查报告显示两者均达到目标值，所有 28 项检查通过。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/reports-zh.png)
 
+## 只改表头的底色和垂直对齐
+
+假设模板和初稿的第一张表都用首行作表头。模板中，非空、未合并的表头格直接设置了浅蓝底色和垂直居中。按[安装教程](INSTALL.md)准备好环境，在项目根目录运行。请先核对表号，输出目录每次换新。
+
+~~~sh
+python scripts/main.py learn template.docx --cells 1:1 --name report --version v3 --library library
+python scripts/main.py audit draft.docx --profile library/report/v3 --cells 1:1 --roles custom-t1-head --only cell_shading,cell_vertical_align --out before
+python scripts/main.py apply draft.docx --profile library/report/v3 --cells 1:1 --roles custom-t1-head --only cell_shading,cell_vertical_align --require-coverage cell_shading,cell_vertical_align --strict --out after
+~~~
+
+`--cells 1:1` 指定第一张表有一行表头，`--roles custom-t1-head` 把修改限制在表头，`--only` 只放行两项属性。实测样例中，初稿表头格两项均未设置。初检列出 2 处差异，`after/formatted.docx` 中底色为 `DDEEFF`、垂直对齐为 `center`，回读 2 项均符合。只有表格样式或主题色时，请先确认能否读到明确值。
+
+## 能改什么，如何确认已经查过
+
+运行 `python scripts/main.py capabilities` 查看[属性清单和示例](references/coverage.md)。以下按工具的规则键计数，各项对应的 Word 功能大小不同。
+
+| 范围 | 如何使用 |
+| --- | --- |
+| 34 项可写样式 | 在字号、字体、缩进、行距等基础上，新增段落底纹、段落边框、制表位、单元格底纹、单元格边框、单元格垂直对齐。只改指定边，保留其他边和无关制表位 |
+| 10 项页面参数 | 用 `--layout` 单独启用页面尺寸和边距等设置。先确认多节文档的对应关系 |
+| 10 项只读设置 | 检查中文与西文、数字间距，对齐网格、右缩进调整、行首行尾禁则、西文换行、标点溢出和压缩，以及分节网格、镜像页边距。保留原值，不自动插入空格 |
+| 7 类检测提示 | 标出突出显示、删除线、双删除线、隐藏、上下标、字符底纹和表格样式引用，交给用户判断 |
+
+在 `coverage.json` 中，`measured_by_role` 记录实际比较过的属性，包括不符合项。`excluded_by_role` 记录范围外的属性。`unverified` 标明证据不足，`missing_required` 单列缺证据的必查项。旧模板库可继续用，要采集新增证据请从原模板学习到新版本目录。
+
+**如何读“范围内通过”**　报告首页会提示部分属性未核验（`coverage.partial`）或旧模板缺少属性清单（`coverage.legacy`）。两种带提示的通过在严格模式下也返回 0。自动验收请读取 `warning_codes`，用 `--require-coverage` 指定不能漏查的属性。缺证据时 `--strict` 返回 2，批处理返回 3。建议先运行 `audit`，严格退出码不会撤销 `apply` 已生成的副本。
+
+**一次长文档实测**　合成稿含 100 个段落、9 张表、13 个嵌入对象和 2 个节。指定章标题后，首轮处理 **20 个题注和 16 个引用**，第二、三轮均为 **0 处新增修改**。Word 导出的 PDF 中，16 个链接全部跳到对应题注所在页。
+
 ## 从你的排版任务开始
 
 | 你手头的任务 | 可以怎么做 |
@@ -56,7 +90,7 @@
 
 **同一句话里只有几个词加粗，统一字号会怎样？** 如果这段文字字号一致、粗细混用，即使同时要求统一字号和粗细，常规排版也只调整字号，保留局部加粗并把粗细列为待复核。[查看混合格式与继承规则](references/styles.md)
 
-## 用 Beta 2 处理一份复杂模板
+## 从混排模板中选择代表段落
 
 假设范文里有几段正文是 12 磅，另几段是 10.5 磅。直接照抄其中一段，可能把引文或表注的格式套进正文。可以按下面的顺序处理。
 
@@ -104,10 +138,11 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 > 比较同一份报告在办公室和家里导出的两份 PDF，列出分页、字体或文字位置发生变化的页码。
 
 <details>
-<summary>按任务查找全部 13 个命令</summary>
+<summary>按任务查找全部 14 个命令</summary>
 
 | 任务 | 命令 |
 | --- | --- |
+| 查看可写属性、只读设置和检测范围 | `capabilities` |
 | 识别段落、表格和分节，提取规则 | `inspect` · `learn` |
 | 列出版本、修订规则、比较版本 | `list` · `revise` · `diff` |
 | 只读检查、生成副本并复查 | `audit` · `apply` |
@@ -197,6 +232,6 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 
 ## 开发与分发
 
-**Beta 2 验收**　Windows Python 3.11、3.12 各通过 256 项测试。WSL Linux Python 3.12 通过 254 项，跳过 2 项依赖 Office 转换样式表的测试。Word 和 LibreOffice 导出的三页校样都只标出了第 2 页真正的短行。自定义页脚和特殊表格仍需逐页核对。
+**Beta 3 验收**　Windows Python 3.11 通过 272 项，WSL Linux Python 3.12 通过 270 项，跳过 2 项依赖 Office 转换样式表的测试。六项新属性连续三轮修改 **6 → 0 → 0** 处。10 项只读设置的测试中，预置的差异连续三轮均被发现，文档部件保持不变。
 
 完整依赖安装后运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`。测试采用合成文稿。桌面 Word 校样单独验证。发布准备见[构建与署名检查](RELEASE.md)，源码许可见 [MIT](LICENSE)。用户文档、字体、Office 资源和外部依赖未包含在源码包中。

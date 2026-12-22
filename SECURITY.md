@@ -1,12 +1,12 @@
 # 安全反馈 · Security policy
 
-**v0.1.0-beta.3** 本地候选版沿用下方私密反馈流程。请勿附上原稿、模板库、coverage.json 或完整报告。Use the private reporting process below. Omit source files, profiles, coverage.json and full reports.
+**v0.1.0-beta.3** 预发布版沿用下方私密反馈流程。请勿附上原稿、模板库、coverage.json 或完整报告。Use the private reporting process below. Omit source files, profiles, coverage.json and full reports.
 
 [中文](#中文) · [English](#english) · [普通反馈 / General feedback](FEEDBACK.md)
 
 ## 中文
 
-本政策适用于 Word Format Skill **v0.1.0-beta.2** 和 **v0.1.0-beta.1**。旧的本地试验版没有单独的安全维护计划。若只在旧版本观察到风险，请注明版本，无需重复执行危险操作。
+本政策适用于 Word Format Skill **v0.1.0-beta.3**、**v0.1.0-beta.2** 和 **v0.1.0-beta.1**。旧的本地试验版没有单独的安全维护计划。若只在旧版本观察到风险，请注明版本，无需重复执行危险操作。
 
 **不要公开漏洞或隐私事件的细节。** 如果出现未经授权的文件访问、文档内容外泄或其他安全风险，请先停止受影响的操作，在本地保护原件与证据。涉及凭据时，请通过相应服务的可信入口撤销或更换受影响凭据。
 
@@ -18,7 +18,7 @@
 
 ## English
 
-This policy covers Word Format Skill **v0.1.0-beta.2** and **v0.1.0-beta.1**. Earlier local builds have no separate security maintenance plan. If you observed a risk in an earlier build, identify that version and avoid repeating any unsafe action.
+This policy covers Word Format Skill **v0.1.0-beta.3**, **v0.1.0-beta.2** and **v0.1.0-beta.1**. Earlier local builds have no separate security maintenance plan. If you observed a risk in an earlier build, identify that version and avoid repeating any unsafe action.
 
 **Do not post vulnerability or privacy incident details publicly.** For unintended file access, document disclosure or other security concerns, pause affected work and protect the originals and evidence locally. Revoke or rotate exposed credentials through the relevant service.
 

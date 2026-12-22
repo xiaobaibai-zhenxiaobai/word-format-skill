@@ -2,7 +2,7 @@
 
 [English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
 
-使用随候选包提供的 ZIP 和 SHA256SUMS.txt，在新目录中校验安装，保留旧模板库。此版尚未公开。运行 `python scripts/main.py --check-env`，参见[跨平台指南](references/portable.md)。
+下载 [Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip) 和 [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt)，在新目录中校验安装。为保持与验收版本逐字节一致，附件内文档保留了候选版标记和旧版下载链接。当前安装说明见[主分支](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.md)。安装后运行 `python scripts/main.py --check-env`，参见[跨平台指南](references/portable.md)。
 
 ## 先选安装方式
 

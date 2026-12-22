@@ -1,6 +1,10 @@
 # 已知问题与排查 · Known issues
 
-## v0.1.0-beta.3 · 本地候选版 / Local candidate
+## [v0.1.0-beta.3](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3) · 预发布版 / Pre-release
+
+**封面末行**　`VIS.tail` 可能标出页底的两字表单标签，如“年级”。请先核对该行文字和位置。相邻页连续数字可帮助识别页码，特殊页脚仍需查看原页。
+
+**Short lines on covers.** `VIS.tail` can flag a short form label near the foot of a cover page. Check the actual line and its position. Consecutive numbers help identify page numbers on adjacent pages. Review custom footers visually.
 
 仅对明确的普通属性负责。条件表格样式、主题色、合并及空白单元格、复杂继承和实际中文断行仍需人工核验。检查结论中的未核验提示、coverage.partial 或旧模板提醒 coverage.legacy。严格检查请指定必查项。旧模板须另学新版本才有新增证据。
 
