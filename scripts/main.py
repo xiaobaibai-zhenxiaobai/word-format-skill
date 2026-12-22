@@ -93,6 +93,8 @@ def parser(batch=False):
             p.add_argument("--strict",action="store_true",help="非范围内通过则返回退出码 2")
         return p
 
+    sub("capabilities","列出样式、页面、只读与提示项 / Property catalog",source=False,out=False)
+
     def mapping(p):
         p.add_argument("--map",type=Path,help="本稿角色映射 JSON")
         p.add_argument("--cells",help="表号:表头行数，多表用逗号分隔")
@@ -126,7 +128,8 @@ def parser(batch=False):
         p.add_argument("--native",type=Path,help="本稿的专项 JSON，按专项替换存档配置")
         p.add_argument("--require-bound-plan",action="store_true",help="只接受与当前文档摘要匹配的专项计划")
         p.add_argument("--all-checks",action="store_true",help="追加六个结构专项的检查")
-        p.add_argument("--only",help="仅处理指定文字或段落属性，逗号分隔")
+        p.add_argument("--only",help="仅处理指定文字、段落或单元格属性，逗号分隔")
+        p.add_argument("--require-coverage",help="逗号分隔的必查属性，缺证据时不通过 / Required coverage keys")
         p.add_argument("--roles",help="仅处理指定角色，逗号分隔")
         p.add_argument("--match-sections",action="store_true",help="已核实多节顺序")
         p.add_argument("--render",action="store_true",help="用本机桌面 Word 导出临时副本校样")
@@ -263,6 +266,9 @@ def proofs(args):
 
 
 def run(args):
+    if args.command=="capabilities":
+        from wordskill.coverage import CATALOG
+        return dict(version=__version__,catalog=CATALOG,native=list(storage.NATIVE))
     if args.command in ("inspect","learn","revise","list","diff"):
         return template(args)
     if args.command in ("apply","audit"):
@@ -292,7 +298,7 @@ def main(argv=None):
     except UnicodeEncodeError:
         output = json.dumps(result,ensure_ascii=True,indent=2)
     print(output)
-    if getattr(args,"strict",False) and result["verdict"]!="范围内通过":
+    if getattr(args,"strict",False) and result["verdict"] not in report.PASS_VERDICTS:
         return 3 if batch else 2
     return 0
 

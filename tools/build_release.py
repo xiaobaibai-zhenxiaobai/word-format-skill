@@ -28,6 +28,7 @@ examples/math_probe.py
 examples/revision.json
 examples/roles.json
 examples/table-flags.json
+references/coverage.md
 references/mathinput.md
 references/native.md
 references/profiles.md
@@ -38,8 +39,10 @@ requirements-full.txt
 requirements.txt
 scripts/main.py
 scripts/wordskill/__init__.py
+scripts/wordskill/attributes.py
 scripts/wordskill/blocks.py
 scripts/wordskill/conventions.py
+scripts/wordskill/coverage.py
 scripts/wordskill/engine.py
 scripts/wordskill/layout.py
 scripts/wordskill/mathinput.py
@@ -68,6 +71,7 @@ scripts/wordskill/stylevalues.py
 tests/test_boundaries.py
 tests/test_candidate.py
 tests/test_candidate_review.py
+tests/test_coverage.py
 tests/test_delivery.py
 tests/test_final_review.py
 tests/test_inheritance.py

@@ -1,5 +1,9 @@
 # Word Format Skill · Word 模板排版与校样
 
+**v0.1.0-beta.3 本地候选版，尚未发布。** 现在可以看清每个角色实际核验了哪些属性，单独修改段落底纹、边框、制表位和单元格底纹、边框、垂直对齐。中西文和数字间距、禁则、网格等只读检查不会改变原稿。用 `python scripts/main.py capabilities` 查看支持范围，用 `--require-coverage` 指定必查项。[属性清单与示例](references/coverage.md) · 下方公开下载仍为 Beta 2。
+
+**读懂结论**　“范围内通过（部分属性未核验）”会在报告顶部列出未核验项。旧模板缺少属性清单时，结论会明确提示。两种情况的已选规则均可通过。要把某项设为验收条件，请用 `--require-coverage` 配合 `--strict`。
+
 [English](README.en.md) · **[下载 Beta 2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
 
 **给一份 Word 模板，先查稿件哪里不合要求，再只改你选中的部分。** 小到只改一级标题的字号，大到把一篇论文的多级编号、图表题注、公式、续表和文献引用连起来。原稿保留，工具另存 DOCX 副本，重新打开检查，并生成能搜索、能定位的中英文报告。

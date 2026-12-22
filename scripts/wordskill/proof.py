@@ -202,17 +202,19 @@ def _inspect(page, compare=False, *, collect_fonts=False):
               "".join(c for _,c,_ in sorted(row))) for _,row in groups]
     # A low, isolated number at a usual folio position can otherwise mask
     # a genuine short line immediately above it. Keep all ink and text.
-    footer_number = False
+    footer_number, candidate = False, None
     if len(lines)>=2:
         y,line = lines[-1]
-        if (y>=.875*h and y-lines[-2][0]>=max(20,.035*h)
+        if (y>=.84*h and y-lines[-2][0]>=max(20,.035*h)
                 and re.fullmatch(r"\d{1,4}",line)):
             xs = [x for x,_,_ in groups[-1][1]]
             center = (min(xs)+max(xs))/2
-            footer_number = (max(xs)-min(xs)<=.08*w and
-                             (abs(center-.5*w)<=.06*w or center<=.18*w or center>=.82*w))
+            if (max(xs)-min(xs)<=.08*w and
+                    (abs(center-.5*w)<=.06*w or center<=.18*w or center>=.82*w)):
+                footer_number = y>=.875*h
+                candidate = (int(line),center/w,y/h)
     return dict(size=(w,h), raster=raster, text=text, points=points, fonts=fonts,
-                footer_number=footer_number,
+                footer_number=footer_number, folio_candidate=candidate,
                 lines=lines, out=out, images=images, unreadable=unreadable, overlap=overlap, grid=grid,
                 rotation=page.get_rotation())
 
@@ -244,6 +246,35 @@ def _cover_rows(data,ink):
     return seen,ruled
 
 
+def _adjacent_folios(first, second):
+    return (first is not None and second is not None and second[0]==first[0]+1
+            and abs(second[1]-first[1])<=.025 and abs(second[2]-first[2])<=.008)
+
+
+def _scan_pages(doc, collect_fonts):
+    # A slightly raised number needs corroboration on a neighbouring page.
+    # Only defer a candidate page. Retain at most one extra raster, never a PDF handle.
+    previous, pending = None, None
+    for idx in range(len(doc)):
+        with closing(doc[idx]) as page:
+            data = _inspect(page,collect_fonts=collect_fonts)
+        candidate = data.get("folio_candidate")
+        confirmed = _adjacent_folios(previous,candidate)
+        if pending is not None:
+            pending["footer_number"] = confirmed
+            yield pending
+            pending = None
+        previous = candidate
+        if candidate and not data["footer_number"] and not confirmed:
+            pending = data
+        else:
+            if confirmed:
+                data["footer_number"] = True
+            yield data
+    if pending is not None:
+        yield pending
+
+
 def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=()) -> list[dict]:
     """Flag visual risks per physical page; this is not a manual review."""
     _, np = _libraries()
@@ -256,14 +287,12 @@ def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=()) -> list[d
     expected = [_font_key(n) for n in expect_fonts]
     observed = set()
     with _pdf(path) as doc:
-        for idx in range(len(doc)):
-            page_no, start = idx+1, len(records)
+        for page_no,data in enumerate(_scan_pages(doc,bool(expected)),1):
+            start = len(records)
 
             def flag(code, actual, expected, detail="", status="待复核"):
                 records.append(_record("visual-qa", "VIS."+code, f"第 {page_no} 页",
                                        status, actual, expected, detail, page=page_no))
-            with closing(doc[idx]) as page:
-                data = _inspect(page,collect_fonts=bool(expected))
             observed.update(data["fonts"])
             text, rows, images = data["text"], data["lines"], data["images"]
             if data["footer_number"]:

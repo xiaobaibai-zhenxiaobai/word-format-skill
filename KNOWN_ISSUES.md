@@ -1,5 +1,11 @@
 # 已知问题与排查 · Known issues
 
+## v0.1.0-beta.3 · 本地候选版 / Local candidate
+
+仅对明确的普通属性负责。条件表格样式、主题色、合并及空白单元格、复杂继承和实际中文断行仍需人工核验。检查结论中的未核验提示、coverage.partial 或旧模板提醒 coverage.legacy。严格检查请指定必查项。旧模板须另学新版本才有新增证据。
+
+Review conditional table styles, theme effects, empty and merged cells, complex inheritance and actual line breaks manually. A qualified pass can carry a coverage.partial or coverage.legacy notice. Require evidence explicitly and relearn old templates under a new version. [Details](references/coverage.md)
+
 [中文说明](README.md) · [English guide](README.en.md) · [反馈 / Feedback](FEEDBACK.md)
 
 ## [v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) · 预发布版 / Pre-release

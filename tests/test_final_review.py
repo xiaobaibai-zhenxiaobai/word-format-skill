@@ -178,3 +178,25 @@ class FinalReview(unittest.TestCase):
             self.assertIn("VIS.tail",self.pdf_checks(line))
         self.assertIn("VIS.tail",self.pdf_checks("246 60 Td (5)","BT /F 12 Tf 200 75 Td (Count) Tj ET"))
 
+    @pdf_required
+    def test_raised_folios_require_sequence_and_keep_real_short_line(self):
+        def scan(name,coords):
+            pages = []
+            for i,(x,y,n) in enumerate(coords):
+                stream = "BT /F 12 Tf 70 580 Td (Sample) Tj 0 -310 Td (Body) Tj ET "
+                if i==1:
+                    stream += "BT /F 12 Tf 70 125 Td (A.) Tj ET "
+                pages.append(stream + f"BT /F 12 Tf {x} {y} Td ({n}) Tj ET")
+            path = write_pdf(self.d/(name+".pdf"),pages)
+            before = sha(path.read_bytes())
+            checks = proof.scan_pdf(path)
+            self.assertEqual(sha(path.read_bytes()),before)
+            self.assertEqual(sorted({r["page"] for r in checks}),list(range(1,len(pages)+1)))
+            return [r["page"] for r in checks if r["code"]=="VIS.tail"]
+        self.assertEqual(scan("consecutive",[(246,92,i) for i in range(3)]),[2])
+        self.assertEqual(scan("same",[(246,92,0)]*3),[1,2,3])
+        self.assertEqual(scan("single",[(246,92,0)]),[1])
+        self.assertEqual(scan("shift",[(246,92,0),(70,92,1)]),[1,2])
+        self.assertEqual(scan("height",[(246,92,0),(246,102,1)]),[1,2])
+        self.assertEqual(scan("interior",[(150,92,i) for i in range(3)]),[1,2,3])
+        self.assertEqual(scan("close",[(246,102,i) for i in range(3)]),[1,2,3])

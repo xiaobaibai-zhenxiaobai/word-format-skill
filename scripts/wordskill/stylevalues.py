@@ -4,6 +4,7 @@ from math import isfinite
 import re
 
 from lxml import etree as ET
+from . import attributes
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
@@ -25,7 +26,7 @@ ENUMS = {
     "align": set("left center right both distribute start end numTab "
                  "mediumKashida highKashida lowKashida thaiDistribute".split()),
 }
-STYLE_KEYS = frozenset({*RUN_KEYS, *PARA_FLAGS, *UNITS, *ENUMS})
+STYLE_KEYS = frozenset({*RUN_KEYS, *PARA_FLAGS, *UNITS, *ENUMS, *attributes.TAGS})
 # Schema order also keeps new direct properties before tracked changes and sectPr.
 R_ORDER = ("rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss "
            "imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs "
@@ -41,6 +42,8 @@ ORDER = {W + key: {W + tag: i for i, tag in enumerate(order.split())}
 
 
 def _valid(key, value):
+    if key in attributes.TAGS:
+        return attributes.valid(key, value)
     if key in RUN_FLAGS or key in PARA_FLAGS:
         return type(value) is bool
     if key in FONTS:

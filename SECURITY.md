@@ -1,5 +1,7 @@
 # 安全反馈 · Security policy
 
+**v0.1.0-beta.3** 本地候选版沿用下方私密反馈流程。请勿附上原稿、模板库、coverage.json 或完整报告。Use the private reporting process below. Omit source files, profiles, coverage.json and full reports.
+
 [中文](#中文) · [English](#english) · [普通反馈 / General feedback](FEEDBACK.md)
 
 ## 中文

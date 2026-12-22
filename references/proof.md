@@ -16,8 +16,8 @@ python scripts/main.py compare word.pdf wps.pdf --out compare-report --strict
 
 ### 识别范围与人工核对
 
-- `VIS.tail` 查找靠近页底的短行。靠近底边、与上一行有明显间隔、位于中间或左右页边的独立数字可能是页码。检查末行时会先排除该数字，再核对上一行。紧跟正文的数字、非数字短行仍需复核。请人工确认页底独立的数字结果和特殊页码样式。
-- `VIS.tail` checks the last body line above a likely page number. An isolated number near the bottom center or either margin can be a footer. Check isolated numeric results and unusual page numbering manually.
+- `VIS.tail` 查找靠近页底的短行。靠近底边、与上一行有明显间隔、位于中间或左右页边的独立数字可能是页码。检查末行时会先排除该数字，再核对上一行。位置稍高的数字还需相邻页相近位置出现连续编号，才按页码处理。紧跟正文的数字、非数字短行仍需复核。请人工确认页底独立的数字结果和特殊页码样式。
+- `VIS.tail` checks the last body line above a likely page number. An isolated number near the bottom center or either margin can be a footer. Slightly higher numbers need a consecutive number at the same position on an adjacent page. Check isolated numeric results and unusual page numbering manually.
 
 - `VIS.overlap` 根据绘制顺序查找后绘制的图像或实心填充区域是否覆盖先前文字对象的中心。背景图、透明图、图像留白以及刻意叠放都需结合校样判断。不能判断每个字的可读性。
 - `VIS.grid_edge` 发现两条以上不同位置的平行细长线越过页面裁剪框。请查看表格是否缺边或少列。装饰线也可能触发。单元格内部截字、无边框表格和跨页行拆分需要另查。

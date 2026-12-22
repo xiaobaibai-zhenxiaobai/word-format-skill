@@ -26,13 +26,19 @@ def status_of(items):
     return "范围内通过"
 
 
+PARTIAL_PASS = "范围内通过（部分属性未核验）"
+LEGACY_PASS = "范围内通过（旧模板缺少属性清单）"
+PASS_VERDICTS = frozenset({"范围内通过", PARTIAL_PASS, LEGACY_PASS})
+
 WARNINGS = {
+    "coverage.legacy":"旧模板没有属性清单，仅核对已记录规则。请用原模板重新学习到新版本目录。",
     "mapping.uncertain":"段落角色或前置页边界待确认，请核对映射。",
+    "coverage.partial":"部分模板属性缺少核验证据，请查看属性覆盖范围。",
     "plan.unbound":"未绑定的专项计划，请核对段落和表格位置。",
 }
 
 
-def write(folder,meta,items,changes=(),*,unbound_plan=False):
+def write(folder,meta,items,changes=(),*,unbound_plan=False,coverage=None):
     items = [{k:v for k,v in row.items() if k!="anchor"} for row in items]
     changes = [{k:v for k,v in row.items() if k!="anchor"} for row in changes]
     changes = [c for c in (*changes,*items) if c["status"]=="已修复"]
@@ -41,11 +47,23 @@ def write(folder,meta,items,changes=(),*,unbound_plan=False):
     counts = Counter(x["status"] for x in items)
     result = dict(version=__version__,verdict=verdict,summary=dict(counts),change_count=len(changes),
                   meta=meta,checks=items,changes=changes)
+    if coverage is not None:
+        result["coverage"] = coverage
+        dump(folder/"coverage.json",coverage)
     codes = []
     if any(x["module"]=="mapping" and x["code"]=="uncertain" for x in items):
         codes.append("mapping.uncertain")
     if unbound_plan:
         codes.append("plan.unbound")
+    if coverage and coverage["unverified"]:
+        codes.append("coverage.partial")
+    if coverage and coverage["template_inventory"]=="unavailable":
+        codes.append("coverage.legacy")
+    if verdict=="范围内通过":
+        if "coverage.legacy" in codes:
+            result["verdict"] = LEGACY_PASS
+        elif "coverage.partial" in codes:
+            result["verdict"] = PARTIAL_PASS
     translated=report_en.english(result)
     if codes:
         for data,messages in ((result,WARNINGS),(translated,report_en.WARNINGS)):
@@ -71,6 +89,34 @@ def write(folder,meta,items,changes=(),*,unbound_plan=False):
     return output
 
 
+def coverage_panel(info,en):
+    if not info:
+        return ""
+    title = "Property coverage" if en else "属性覆盖范围"
+    labels = {"measured":("已比对", "Compared"), "unverified":("未完整核验","Unverified or partial"),
+              "excluded":("范围外","Excluded"), "conflicts":("样本冲突","Conflicts"),
+              "missing_required":("必查项缺证据","Missing required evidence"),
+              "target_detected":("稿件中的提示项","Signals in the checked document")}
+    note = ("One key can have different outcomes by role. Discovery is limited to known signals. "
+            "See coverage.json for the catalog and role breakdown." if en else
+            "同一属性在不同角色上可能只核验了一部分。仅识别已登记的标记。属性清单和角色明细见 coverage.json。")
+    if info["template_inventory"]=="unavailable":
+        note += (" No template inventory. Learn again for full diagnostics." if en else
+                 " 本次没有模板属性清单，旧模板可重新学习补充诊断。")
+    names_zh = dict(paragraph_shading="段落底纹", paragraph_borders="段落边框", tab_stops="制表位",
+                    cell_shading="单元格底纹", cell_borders="单元格边框", cell_vertical_align="单元格垂直对齐",
+                    auto_space_de="中西文间距", auto_space_dn="中文与数字间距", snap_to_grid="对齐网格",
+                    kinsoku="行首行尾禁则", overflow_punct="标点溢出", top_line_punct="行首标点压缩",
+                    word_wrap="西文单词换行", adjust_right_ind="右缩进调整", mirror_margins="镜像页边距",
+                    doc_grid="文档网格", highlight="突出显示", strike="删除线", double_strike="双删除线",
+                    hidden="隐藏文字", table_style="表格样式", vertical_position="上下标", run_shading="字符底纹")
+    def label(key):
+        return key if en or key not in names_zh else names_zh[key]+" ("+key+")"
+    rows = "".join("<dt>"+names[int(en)]+"</dt><dd>"+escape(", ".join(map(label,info[k])) or "—")+"</dd>"
+                   for k,names in labels.items())
+    return f"<h2>{title}</h2><dl>{rows}</dl><p>{note}</p>"
+
+
 def render(path,result,en):
     def esc(v):
         return escape(("Not set" if en else "未设置") if v is None else str(v),quote=True)
@@ -88,6 +134,13 @@ def render(path,result,en):
     messages = report_en.WARNINGS if en else WARNINGS
     warnings = "".join(f'<p><strong>{esc(k)}</strong> · {esc(messages[k])}</p>'
                        for k in result.get("warning_codes",()))
+    if warnings:
+        info = result.get("coverage",{})
+        keys = info.get("unverified",[])
+        if keys:
+            label = "Unverified or partial" if en else "未完整核验的属性"
+            warnings += f'<p>{label} · {esc(", ".join(keys))}</p>'
+        warnings = '<aside role="alert">'+warnings+'</aside>'
     if en:
         lang,title,other,label="en","Word formatting review","report.html","中文"
         cols=("Result","Module","Location","Check","Observed","Expected","Notes")
@@ -106,6 +159,8 @@ def render(path,result,en):
     header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid #174964}
     h1{margin:0;font-size:28px}header b{font-size:22px;color:#005f62}
     dl{display:grid;grid-template-columns:max-content auto;gap:4px 24px;overflow-wrap:anywhere}
+    aside{border-left:5px solid #ac5700;background:#fff3db;padding:10px 16px;margin:12px 0;overflow-wrap:anywhere}
+    aside p{color:#713c04;margin:4px 0}header:has(+aside) b{color:#874300}
     dt{color:#566676}dd{margin:0}p{color:#506477}
     nav{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 10px}input,button{font:inherit;padding:6px 12px;border:1px solid #becfdc;background:white;border-radius:6px}
     input{flex:1;min-width:154px}button{cursor:pointer;color:#18334a}button.active{background:#154b66;color:white}
@@ -118,6 +173,7 @@ def render(path,result,en):
     </style>""" + f"""
     <header><h1>{title}</h1><b>{esc(result["verdict"])}</b><a href="{other}">{label}</a></header>
     {warnings}<dl>{metadata}</dl><p>{note}</p>
+    {coverage_panel(result.get("coverage"),en)}
     <nav><button type="button" class="active" data-filter="">{all_rows}</button>{buttons}
     <input type="search" placeholder="{search}" aria-label="{search}"></nav>
     <section><table><thead><tr>{''.join('<th>'+v+'</th>' for v in cols)}</tr></thead>

@@ -4,13 +4,17 @@ import re
 # Only these stable identifiers may leave a report in the anonymous summary.
 WARNINGS = {
     "mapping.uncertain":"Review paragraph roles and front matter before relying on the result.",
+    "coverage.legacy":"Legacy profile with no inventory. Only stored rules were checked. Relearn the original template under a new version.",
+    "coverage.partial":"Some template properties lack evidence. See Property coverage.",
     "plan.unbound":"Unbound plan. Verify positions or use inspect + --require-bound-plan.",
 }
 
 STATUS = {"不符合":"Mismatch","待复核":"Manual review","未实测":"Not tested",
           "已修复":"Changed","通过":"Passed","未适用":"Not applicable"}
 VERDICT = {"未通过":"Failed","需复核":"Review required","证据不足":"Insufficient evidence",
-           "范围内通过":"Passed in scope"}
+           "范围内通过":"Passed in scope",
+           "范围内通过（部分属性未核验）":"Passed in scope (some properties unverified)",
+           "范围内通过（旧模板缺少属性清单）":"Passed in scope (legacy profile without inventory)"}
 MODULES = dict(styles="Text and paragraphs",page="Page setup",scope="Scope",mapping="Roles",
                review="Objects and links",numbering="Heading numbers",sections="Sections and pagination",
                captions="Captions",equations="Equations",tables="Tables",bibliography="References",
@@ -122,6 +126,14 @@ TEXT = {
     "确认是标题而非正文数量":"Verify the number is a heading label","核实年度或编号":"Check year or heading number",
 }
 DETAIL = {
+    "稿件未明确设置镜像页边距，未推断开关状态，请在页面设置中确认":"No explicit mirror margins setting. Check Page Setup. No default was assumed.",
+    "只读核对镜像页边距，无法解析的值需人工确认":"Read-only mirror margins check. Review ambiguous values manually.",
+    "稿件有模板之外的制表位，保留全部位置，请核对后手动调整":"Extra tab stops found. All positions preserved. Review and adjust manually.",
+    "复杂属性或受保护单元格，保留原样":"Complex property or protected cell. Preserved.",
+    "中文排版只读检查，缺省值不作推断":"Read-only East Asian typography check. No assumed defaults.",
+    "保留继承边框、额外制表位或域与公式布局":"Inherited borders, extra tabs or field and equation layout preserved.",
+    "文档设置只读检查，多节网格需确认节顺序":"Read-only document check. Confirm section order for multiple grids.",
+    "必查属性缺少完整证据，请核对模板、角色和检查范围":"Missing evidence for a required property. Check the profile, roles and scope.",
     "按绘制顺序和对象边界筛查，透明图像或装饰也可能触发。":"Based on paint order and bounds. Transparent images and decorations may trigger this warning.",
     "仅检查越界线条，装饰线或有意出血也可能触发。":"Decorative rules and intentional bleed may also cross the page boundary.",
     "按参数顺序核对 PDF 字体名。别名、转曲或字体替换均可能导致差异。":"Check PDF font names in argument order. Aliases, outlines and substitutions can cause differences.",

@@ -1,5 +1,12 @@
 # 更新记录 · Changelog
 
+## v0.1.0-beta.3 · 本地候选版 / Unpublished candidate
+
+- 修订候选包在结论和首屏提示未核验属性及旧模板清单缺失，区分范围外与缺证据，解释镜像页边距和制表位的保留原因，并用相邻页的连续编号辅助识别位置偏高的页码。
+- Qualified passes now flag partial evidence or legacy profiles in both the verdict and report banner. Exclusions are separate from missing evidence. The report explains preserved tab stops and unspecified mirror margins. Consecutive numbers on adjacent pages help identify raised footers.
+- 增加双语属性覆盖明细、必查项与未核验警告，兼容旧模板库。六项常用排版属性支持学习、对比、局部写入和回读。新增八项中文段落设置及文档网格、镜像页边距的只读核验。[范围与限制](references/coverage.md)
+- Added per-role coverage, mandatory evidence and partial-coverage warnings. Six paragraph and cell properties support learning and selective edits. Eight East Asian paragraph flags plus section grids and mirrored margins are read-only. Relearn old profiles under a new version to capture these settings.
+
 [中文说明](README.md) · [English guide](README.en.md) · [已知问题 / Known issues](KNOWN_ISSUES.md)
 
 ## [v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) · 2026-12-21 · 预发布版 / Pre-release

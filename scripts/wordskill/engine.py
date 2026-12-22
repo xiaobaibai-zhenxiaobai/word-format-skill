@@ -2,7 +2,7 @@
 from collections import Counter
 from copy import deepcopy
 from pathlib import Path
-from . import layout, native, storage
+from . import attributes, coverage, layout, native, storage
 from .package import W, MAIN, parse, guard, read_package, write_package, blockers, hazards, xml, sha
 from .styles import Styles, STYLE_KEYS
 from .roles import classify, role_ok, LOCKED
@@ -18,10 +18,7 @@ def describe(parts,root,digest,mapping,cells,explain=False):
     info = storage.inspect(root,styles,all_rows,notes,digest)
     info.update(read_only=blockers(parts,root),objects=hazards(parts,root))
     info["structure"] = profile_structure(parts,root)
-    if explain:
-        for entry,(_,p,role,_) in zip(info["paragraphs"],all_rows):
-            if role not in LOCKED:
-                entry["evidence"] = styles.explain(p)
+    coverage.extend_view(info,parts,root,styles,all_rows,explain)
     return info
 
 
@@ -33,6 +30,7 @@ def mapping_for(path,digest):
 
 
 def scope(args,profile,digest=None):
+    coverage.required(getattr(args,"require_coverage",None))
     only = set(args.only.split(",")) if args.only is not None else set()
     selected = set(args.roles.split(",")) if args.roles is not None else set()
     if only-STYLE_KEYS:
@@ -92,19 +90,32 @@ def scope(args,profile,digest=None):
     sections = plan.get("sections", {})
     if args.layout and args.enable_native and sections.get("apply"):
         layout.check_writers(profile["pages"], sections)
+    tables = plan.get("tables",{})
+    if args.enable_native and args.cells and tables.get("apply") and tables.get("mode")=="three_line":
+        shared = {s.split(":")[0] for s in args.cells.split(",")} & {str(i) for i in tables.get("tables",[])}
+        if any(r in ("custom-t"+i+"-head","custom-t"+i+"-body") and
+               {"cell_borders","tab_stops"} & d.keys() for i in shared for r,d in rules.items()):
+            raise ValueError("三线表与单元格边框或制表位同时写入，请分开处理并复核")
     return rules, plan, only, selected, bound
 
 
 def style_check(styles,rows,rules,apply,*,exact_keys=False):
     results = []
+    seen_cells = set()
     for i,p,role,name in rows:
         if role not in rules:
             continue
         loc = f"段 {i} · {role}" if isinstance(i,int) else i+" · "+role
         if any(n.tag in (W+"sdt", W+"txbxContent", W+"altChunk") for n in p.iter()):
-            results.append(record("styles","style.lock",loc,"待复核","复杂结构","常规段落","保持原样"))
+            results.append(dict(record("styles","style.lock",loc,"待复核","复杂结构","常规段落","保持原样"), role=role))
             continue
-        for row in styles.check(p,rules[role],apply=apply,exact_keys=exact_keys):
+        rule = rules[role]
+        if rule.keys() & attributes.CELL.keys():
+            tc = p.getparent()
+            if tc in seen_cells:
+                rule = {k:v for k,v in rule.items() if k not in attributes.CELL}
+            seen_cells.add(tc)
+        for row in styles.check(p,rule,apply=apply,exact_keys=exact_keys):
             if row.pop("repairable",False):
                 row["status"] = "不符合"
             results.append(dict(row,module="styles",location=loc,role=role))
@@ -299,5 +310,6 @@ def process(args):
             metadata["第二份校样 SHA-256"] = sha(args.compare_pdf.read_bytes())
         storage.dump(folder/"scope.json",dict(native=plan,source_sha256=digest,bound_plan=bound,roles=list(rules),only=sorted(only),
                                             cells=args.cells,layout=args.layout,match_sections=args.match_sections))
-        result = write(folder,metadata,results,changes,unbound_plan=unbound_plan)
+        detail = coverage.summarize(profile,parts,root,opts,args,results)
+        result = write(folder,metadata,results,changes,unbound_plan=unbound_plan,coverage=detail)
     return result

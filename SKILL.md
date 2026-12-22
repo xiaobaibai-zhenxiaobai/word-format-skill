@@ -5,7 +5,9 @@ description: Learn, version, reuse, and audit Word DOCX and DOTX formatting for 
 
 # Word 模板与格式验收
 
-从本技能目录使用已安装依赖的 Python 3.11 或更高版本调用 `python scripts/main.py`。若有多个同名技能，先核对实际使用路径及 `scripts/main.py --version`，本版为 `0.1.0-beta.2`。用绝对路径传入工作区文件。模板库和作业输出保存在用户项目里，不写到技能目录。参见[安装](INSTALL.md)、[示例](README.md)、[已知问题](KNOWN_ISSUES.md)和[本地反馈](FEEDBACK.md)。
+从本技能目录使用已安装依赖的 Python 3.11 或更高版本调用 `python scripts/main.py`。若有多个同名技能，先核对实际使用路径及 `scripts/main.py --version`，本版为 `0.1.0-beta.3`。用绝对路径传入工作区文件。模板库和作业输出保存在用户项目里，不写到技能目录。参见[安装](INSTALL.md)、[示例](README.md)、[已知问题](KNOWN_ISSUES.md)和[本地反馈](FEEDBACK.md)。
+
+先用 `capabilities` 与 [属性清单](references/coverage.md) 确认支持范围。用户指定必查项时用 `--require-coverage`，核对报告的 coverage、冲突与未核验项。单元格属性须在学习和使用时明确 `--cells`。中文排版设置仅检查。旧模板需学习到新版本以获取新增证据。Do not infer full coverage from a scoped pass. Check mandatory evidence and disclose unverified items.
 
 For English requests, follow the [English guide](README.en.md) and [installation notes](INSTALL.en.md). Use the selected environment's interpreter. Start with read-only inspection, preserve originals, and use new project folders for outputs. Do not run Word on untrusted files. Share feedback only if explicitly authorized by the user.
 
@@ -36,6 +38,6 @@ For English requests, follow the [English guide](README.en.md) and [installation
 
 无章商务稿应先核对封面字段末尾及正文起点。旧式扁平计划没有文档绑定，缺摘要的 modules 外层会被拒绝。核查校样时可用 scan 的 --expect-font 指定预期 PDF 字体名。检查前景遮挡和表格越界提示后，还要目视复核单元格截字及局部字体替代。
 
-检查 report.json 的 verdict、checks、changes 与选择范围。查看 report.html 的未通过、待复核和未实测项。英文用户可查阅 [English guide](README.en.md) 与 report.en.html、report.en.json。对外反馈优先使用仅含计数、版本、结论及固定风险代码的 summary.json。外文章号需明确 language，数字文献仅核对序号时选 numeric。批处理需要约束结果时加 `--strict`。修改后的稿件需要重新读取和对照，原生结构变化后的新段号见 result-map.json，复查参数见 recheck-native.json。
+检查 report.json 的 verdict、warning_codes、checks、changes 与选择范围。带有未核验属性或旧模板提示的通过结论需一并说明限制。查看 report.html 的未通过、待复核和未实测项。英文用户可查阅 [English guide](README.en.md) 与 report.en.html、report.en.json。对外反馈优先使用仅含计数、版本、结论及固定风险代码的 summary.json。外文章号需明确 language，数字文献仅核对序号时选 numeric。批处理需要约束结果时加 `--strict`。修改后的稿件需要重新读取和对照，原生结构变化后的新段号见 result-map.json，复查参数见 recheck-native.json。
 
 若要求交付可打印稿，更新目标环境中的目录与域，另存并重开，逐页看封面、标题孤行、表头、长公式、题注、浮动图和页码。记录未能实际运行的环境和仍需人工核验的项目。仅凭生成文件或通过结构检查不得宣称全稿通过。交付新文件、报告、适用的模板版本和必要限制，避免分享稿件正文、作者身份、私人路径与本地缓存。

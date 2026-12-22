@@ -1,6 +1,7 @@
 """Resolve paragraph/run evidence and apply targeted edits to lxml w:p nodes."""
 
 from collections import defaultdict
+from . import attributes
 import re
 
 from lxml import etree as ET
@@ -246,6 +247,7 @@ class Styles:
         self._p = {}
         self._r = {}
         defaults = styles.find(W + "docDefaults")
+        self.default_pp = styles.find(f"{W}docDefaults/{W}pPrDefault/{W}pPr")
         if defaults is not None:
             _paragraph(defaults.find(f"{W}pPrDefault/{W}pPr"), self._p, "docDefaults")
             _run(defaults.find(f"{W}rPrDefault/{W}rPr"), self._r, "docDefaults", self._themes)
@@ -378,6 +380,10 @@ class Styles:
         if self.incomplete(p):
             return [dict(code="style."+k,status="待复核",actual=None,expected=v,
                          detail="样式继承链缺失或循环，保留原段落") for k,v in rule.items()]
+        extra = attributes.check(self, p, {k:v for k,v in rule.items() if k in attributes.TAGS}, apply)
+        rule = {k:v for k,v in rule.items() if k not in attributes.TAGS}
+        if not rule:
+            return extra
         para, runs = self._trace(p)
         base = _values(para)
         ordinary = [item for item in runs if not item[2]]
@@ -385,7 +391,7 @@ class Styles:
         uniform_ansi = (len({trace.get("font_high_ansi",(None,))[0] for _,trace,_ in ordinary}) <= 1
                         and not any("_theme_font_high_ansi" in trace and "font_high_ansi" not in trace
                                     for _,trace,_ in ordinary))
-        changed, rows = set(), []
+        changed, rows = set(), extra
         for key, goal in rule.items():
             if key == "color" and goal != "auto":
                 goal = goal.upper()

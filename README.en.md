@@ -1,5 +1,9 @@
 # Word Format Skill · Format and proof Word documents
 
+**v0.1.0-beta.3 local candidate, unpublished.** See which rules were actually checked by role. Apply paragraph shading, borders and tab stops or cell shading, borders and vertical alignment. Check East Asian spacing, punctuation flags and grids without changing them. Run `python scripts/main.py capabilities` and use `--require-coverage` for mandatory evidence. [Coverage and examples](references/coverage.md) · Public downloads below remain on Beta 2.
+
+**Reading the verdict**　Check the warning at the top of the report. A qualified pass covers the selected rules. Use `--require-coverage` together with `--strict` to require evidence for a property.
+
 [中文](README.md) · **[Download Beta 2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
 
 **Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the font size of level-one headings, or connect chapter numbering, captions, equations, continued tables and citations across a manuscript. Word Format Skill saves a new DOCX, reopens it to check the result and produces searchable English and Chinese reports.
@@ -207,6 +211,8 @@ The offline pages `report.en.html` and `report.html` link to each other. The Eng
 | English verdict | CLI verdict | Recommended action |
 | --- | --- | --- |
 | Passed in scope | 范围内通过 | Verify rendered layout separately. |
+| Passed in scope (some properties unverified) | 范围内通过（部分属性未核验） | Check the names in the warning. |
+| Passed in scope (legacy profile without inventory) | 范围内通过（旧模板缺少属性清单） | Relearn the source template as a new profile version. |
 | Failed | 未通过 | Inspect confirmed mismatches. |
 | Review required | 需复核 | Resolve ambiguous items manually. |
 | Insufficient evidence | 证据不足 | Check the scope or supply a missing proof. |

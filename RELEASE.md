@@ -1,5 +1,7 @@
 # Local source archive checklist
 
+**v0.1.0-beta.3 · Local candidate only / 本地候选版，未发布。** Verify the ZIP and checksum, install into fresh environments and run the full suite. Check six property writes over three passes, missing mandatory evidence, and unchanged East Asian settings. All Beta 2 links below refer to the previous release.
+
 **[Word Format Skill v0.1.0-beta.2](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2)** · Pre-release. Use this tag and the original compression runtime for a byte-for-byte rebuild of the reviewed ZIP. The main branch has the latest bilingual guides.
 
 ### Beta 2 validation notes · Beta 2 验证说明
@@ -18,7 +20,7 @@ Run from the project root with Python 3.11 or later. Use a new output path outsi
 
 ~~~powershell
 python -m unittest discover -s tests -v
-python tools/build_release.py ../word-format-skill-v0.1.0-beta.2.zip
+python tools/build_release.py ../word-format-skill-v0.1.0-beta.3.zip
 ~~~
 
 The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.0-beta.2 tag and use the same compression runtime. The main branch includes documentation updates made after the release.

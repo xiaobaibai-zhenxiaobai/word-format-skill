@@ -1,10 +1,8 @@
-# 安装和升级 · v0.1.0-beta.2
+# 安装和升级 · v0.1.0-beta.3
 
 [English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
 
-从 [Beta 2 预发布页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.2) 下载 [ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/word-format-skill-v0.1.0-beta.2.zip) 和 [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.2/SHA256SUMS.txt)。请在新目录安装并保留旧版模板库。安装后运行 `python scripts/main.py --check-env`，参见[跨平台指南](references/portable.md)。
-
-为保留终验时的校验值，ZIP 内部分说明仍使用候选版措辞和旧版链接。请以本页与 [Beta 2 更新记录](CHANGELOG.md) 为准。
+使用随候选包提供的 ZIP 和 SHA256SUMS.txt，在新目录中校验安装，保留旧模板库。此版尚未公开。运行 `python scripts/main.py --check-env`，参见[跨平台指南](references/portable.md)。
 
 ## 先选安装方式
 
@@ -17,12 +15,12 @@
 
 ## Windows PowerShell
 
-1. 将收到的 `word-format-skill-v0.1.0-beta.2.zip` 和 `SHA256SUMS.txt` 放入一个新文件夹，在该文件夹打开 PowerShell。确认来源可信。校验值可识别传输损坏，不能单独证明发送者身份。
+1. 将收到的 `word-format-skill-v0.1.0-beta.3.zip` 和 `SHA256SUMS.txt` 放入一个新文件夹，在该文件夹打开 PowerShell。确认来源可信。校验值可识别传输损坏，不能单独证明发送者身份。
 2. 先运行 `py -3.11 --version`。已装 Python 3.12 可以把下方的 `py -3.11` 换成 `py -3.12`。没有 py 启动器时先用 `python --version` 确认版本，再用 `python`。
 3. 按顺序执行，每步成功后再继续。如果已有源码目录，直接在含 `SKILL.md` 的目录从创建虚拟环境那行开始。
 
 ~~~powershell
-$zip = ".\word-format-skill-v0.1.0-beta.2.zip"
+$zip = ".\word-format-skill-v0.1.0-beta.3.zip"
 $expected = ((Get-Content -LiteralPath .\SHA256SUMS.txt -TotalCount 1) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw "ZIP checksum mismatch" }
 if (Test-Path -LiteralPath .\word-format-skill) { throw "Choose an empty folder" }
@@ -34,7 +32,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe scripts/main.py --version
 ~~~
 
-最后应看到 `No broken requirements found.` 和 `0.1.0-beta.2`。不需要激活虚拟环境，也不需要修改系统执行策略。接着运行[中文合成示例](README.md)。初检有 11 处预设差异，处理后应显示“范围内通过”。只装核心依赖时可先用 `.\.venv\Scripts\python.exe scripts/main.py --help` 检查入口。
+最后应看到 `No broken requirements found.` 和 `0.1.0-beta.3`。不需要激活虚拟环境，也不需要修改系统执行策略。接着运行[中文合成示例](README.md)。初检有 11 处预设差异，处理后应显示“范围内通过”。只装核心依赖时可先用 `.\.venv\Scripts\python.exe scripts/main.py --help` 检查入口。
 
 ## macOS 和 Linux
 
@@ -42,7 +40,7 @@ py -3.11 -m venv .venv
 
 ~~~sh
 python3 --version
-python3 -m zipfile -e word-format-skill-v0.1.0-beta.2.zip .
+python3 -m zipfile -e word-format-skill-v0.1.0-beta.3.zip .
 cd word-format-skill
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-full.txt

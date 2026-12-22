@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from . import layout
+from . import layout, attributes
 from .package import sha, W
 from .roles import LOCKED, role_ok
 from .styles import validate_rule
@@ -124,19 +124,22 @@ def learn(view, name, version, kind, selection=None):
         if selection is not None and role in selection["roles"]:
             evidence[role]["selected_ids"] = selection["roles"][role]
         for k in sorted(set().union(*(i["properties"] for i in items))):
-            counts = Counter(i["properties"].get(k) for i in items)
-            values = [dict(value=v,count=n) for v,n in counts.items()]
+            # Canonical keys allow nested border dictionaries and tab lists.
+            def token(i):
+                return json.dumps(i["properties"].get(k), sort_keys=True, allow_nan=False)
+            counts = Counter(token(i) for i in items)
+            values = [dict(value=json.loads(v),count=n) for v,n in counts.items()]
             evidence[role]["attributes"][k] = values
-            if len(counts)==1 and None not in counts:
-                props[k] = next(iter(counts))
+            if len(counts)==1 and "null" not in counts:
+                props[k] = values[0]["value"]
             else:
                 examples = defaultdict(list)
                 for item in items:
-                    ids = examples[item["properties"].get(k)]
+                    ids = examples[token(item)]
                     if len(ids)<5 and "id" in item:
                         ids.append(item["id"])
                 evidence[role].setdefault("conflict_examples",{})[k] = [
-                    dict(value=v,ids=ids) for v,ids in examples.items()]
+                    dict(value=json.loads(v),ids=ids) for v,ids in examples.items()]
                 conflicts.append(dict(role=role,attribute=k,values=values))
         # Equal twips do not resolve a disagreement about exact vs minimum.
         if "line_rule" in evidence[role]["attributes"] and "line_rule" not in props:
@@ -158,6 +161,9 @@ def learn(view, name, version, kind, selection=None):
     profile = dict(schema=SCHEMA,name=name,version=version,kind=kind,
                    source_sha256=view["source_sha256"],roles=roles,pages=pages,
                    required=[],native={},conflicts=conflicts,history=[],review=view["review"])
+    if "inventory" in view:
+        profile["inventory"] = view["inventory"]
+        evidence["_inventory"] = view["inventory"]
     return profile,evidence
 
 
@@ -207,12 +213,17 @@ def validate_profile(p):
         if not role_ok(k) or k in LOCKED:
             raise ValueError("未知或受保护的角色 "+k)
         validate_rule(rule)
+        if rule.keys() & attributes.CELL.keys() and not re.fullmatch(r"custom-t[1-9]\d*-(head|body)", k):
+            raise ValueError("单元格规则只允许用于 --cells 指定的表格角色")
     if set(p["pages"]) not in ({"all"},{str(i+1) for i in range(len(p["pages"]))}):
         raise ValueError("页规则必须使用 all 或从 1 开始的连续节号")
     for rule in p["pages"].values():
         layout.validate_page(rule)
     if not isinstance(p["required"],list) or not all(role_ok(k) and k!="skip" for k in p["required"]):
         raise ValueError("required 应为必要角色列表")
+    if "inventory" in p:
+        from .coverage import validate_inventory
+        validate_inventory(p["inventory"])
     validate(p["native"])
 
 
@@ -254,7 +265,8 @@ def diff(left,right):
                 for r,d in p[g].items() for k,v in d.items()} | {
                     "native/"+r:v for r,v in p["native"].items()} | {
                     "conflicts/"+c["role"]+"/"+c["attribute"]:c["values"]
-                    for c in p["conflicts"]} | {"required":p["required"],"kind":p["kind"]}
+                    for c in p["conflicts"]} | {"required":p["required"],"kind":p["kind"],
+                                               "inventory":p.get("inventory")}
     a,b = flatten(left),flatten(right)
     return [{"property":k,"before":a.get(k),"after":b.get(k)}
             for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)]
