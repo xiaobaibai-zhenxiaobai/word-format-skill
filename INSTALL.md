@@ -1,10 +1,8 @@
 # 安装和升级 · v0.1.0-beta.4
 
-Linux 的 `finish --renderer libreoffice --render --trusted` 支持通过 Writer 刷新索引、生成校样和核验页码。需要系统中的 LibreOffice Writer、兼容的 Python UNO 桥及完整依赖。可用 `--uno-python /usr/bin/python3` 指定解释器。阅读[使用条件与示例](references/delivery.md)，核对目录条目、页码依据和实际版面。
-
 [English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
 
-使用随候选包提供的 ZIP 和 SHA256SUMS.txt，在新目录中校验安装，保留旧模板库。此版尚未公开。运行 `python scripts/main.py --check-env`，参见[跨平台指南](references/portable.md)。
+下载 [Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip) 和 [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt)，在新目录中校验安装。为保持与验收版本逐字节一致，附件内文档保留了候选版标记和旧版下载链接。当前安装说明见[主分支](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.md)。安装后运行 `python scripts/main.py --check-env`，参见[跨平台指南](references/portable.md)。
 
 ## 先选安装方式
 
@@ -51,6 +49,16 @@ python3 -m venv .venv
 ~~~
 
 使用说明里每条 Windows 命令开头的解释器路径换成 `.venv/bin/python`。Word 桌面自动化仅在 Windows 提供。
+
+## Linux 可选校样引擎
+
+仅在本地可信稿件上启用。安装 LibreOffice Writer、配套的 Python UNO 桥和文档所需字体。Ubuntu 系统软件包常用 `libreoffice-writer` 和 `python3-uno`。使用数学公式时另查 Math 组件。先验证 `soffice --version` 和 `/usr/bin/python3 -c "import uno"`。若使用发行商自带的解释器，请将下面的路径改为可导入 uno 的实际路径。请先完成上述完整依赖安装。
+
+~~~sh
+.venv/bin/python scripts/main.py finish draft.docx --require-toc --renderer libreoffice --uno-python /usr/bin/python3 --render --trusted --strict --out linux-proof
+~~~
+
+此例只检查已有目录。退出码 2 时请打开 `linux-proof/report.html`，核对 `proof.pdf` 和 `pagination.json`。[新建、更新及校验目录](references/delivery.md)。
 
 ## 在 Codex 中使用，可选
 

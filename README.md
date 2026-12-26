@@ -1,18 +1,49 @@
 # Word Format Skill · Word 模板排版与校样
 
-**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
-
-Linux 的 `finish --renderer libreoffice --render --trusted` 支持通过 Writer 刷新索引、生成校样和核验页码。需要系统中的 LibreOffice Writer、兼容的 Python UNO 桥及完整依赖。可用 `--uno-python /usr/bin/python3` 指定解释器。阅读[使用条件与示例](references/delivery.md)，核对目录条目、页码依据和实际版面。
-
-新命令 `finish` 可检查并按需修复图片被固定行距裁切、目录页码错列和图表来源分离。可以创建 Word 原生目录，按标题更新页码，核对表格的真实跨页范围。在可打印稿上使用 `--render --trusted --strict`，逐页复核。下面的公开下载指向上一版 Beta 3。
-
-[English](README.en.md) · **[下载 Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
+[English](README.en.md) · **[下载 Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
 
 **给一份 Word 范文，找出稿件和模板的差别，再只改你指定的部分。** 可以只改第一张表的表头底色，也可以把整篇论文的多级标题、图表题注、公式编号、跨页续表和文献引用连起来。工具保留原稿，另存 DOCX，重新打开副本逐项复查，并生成可搜索的中英文报告。
 
-**[v0.1.0-beta.3 预发布版](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3)**　新增 6 项可控修改、10 项中文排版与文档设置检查，以及按正文、标题、表头等角色展开的核验记录。提交前可以把关键要求设为必查项。缺少证据时，即使其他检查全部合格，也无法通过验收。
+**[v0.1.0-beta.4 预发布版](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4)**　让 Word 或 Linux 上的 LibreOffice 更新目录，导出真实 PDF，再逐项核对正文页码。新增 `finish`，把插图裁切、图表来源分离、短表跨页和目录页码错误放进同一次交付检查。
 
-[看修改前后](#修改前后对比) · [只改表头的例子](#只改表头的底色和垂直对齐) · [六个 Word 原生专项](#六个-word-原生专项) · [在 Codex 里使用](#在-codex-里可以这样说) · [跨平台指南](references/portable.md)
+[目录实测](#页码排得齐为什么还是错的) · [看修改前后](#修改前后对比) · [只改表头的例子](#只改表头的底色和垂直对齐) · [六个 Word 原生专项](#六个-word-原生专项) · [在 Codex 里使用](#在-codex-里可以这样说) · [跨平台指南](references/portable.md)
+
+## 页码排得齐，为什么还是错的？
+
+同一份五页合成报告，16 个小节分布在第 2–5 页。直接导出时，目录的右边缘很整齐，却把每一项都标成了第 1 页。用 Beta 4 在 Linux 上刷新原生目录后，16 条页码逐项对上了正文。以下截图取自两个实际导出的 PDF。
+
+| 直接导出，保留旧页码 | 更新索引并核对正文后 |
+| --- | --- |
+| [![16 条目录均指向第 1 页](docs/showcase/toc-before.png)](docs/showcase/toc-before.png) | [![同一稿件的目录更新为第 2 至 5 页](docs/showcase/toc-after.png)](docs/showcase/toc-after.png) |
+
+## 从模板到可交付的 Word 和 PDF
+
+- **目录与页码。** 从已确认的目录标题和一至三级大纲创建可更新的 Word 目录，也可转换与正文逐条一致的简单静态目录。保留层级缩进，单独统一页码右端。能读出 LibreOffice 回存到内容控件中的目录条目，保持正文原段号。
+- **图片和资料来源。** 定位固定行距压住的独立行内图，改为保留原磅值的最小行距。保留图片尺寸，检查图片、图题、表尾与紧邻资料来源是否在同一页。复杂图文混排交给人工确认。
+- **短表和长表。** 指定短表尽量整表同页。长表可重复表头、保护单行、指定续表拆分点。校样会记录表格实际起止页，便于检查是否有表头丢失、截字或来源落单。
+- **复杂模板。** 追溯基础样式，区分封面字段、评语、签字区与正文数据表。遇到连续的多级数字标题时，`inspect` 可给出绑定本稿的 `suggested-map.json`。确认后再用 `--map`，避免把表单当成正文样式来源，或让文献样式覆盖附录。
+- **可核对的交付记录。** `TOC.native` 查目录域，`TOC.refresh` 查刷新前后的标题和缓存，`TOC.pages` 对照 PDF 目录、正文标题和印刷页码。`pagination.json` 记录每项的核验依据、物理页和文件摘要。只扫描 PDF 无法证明目录目标正确。
+
+**同一真实报告，分别连续排版三轮。** Windows Word 得到 33 页，Linux LibreOffice 得到 34 页。两端各有 **46/46** 条目录与本机正文相符，其中 3 项的印刷页码因环境而异。三轮修改数均为 **54 → 0 → 0**，每个环境内的三份 DOCX 逐字节相同。校样仍查出留白，Linux 还提示封面拆页及空白页。交付前应以目标软件为准。
+
+### 用可信副本试一次
+
+已安装完整依赖并进入技能目录后，在虚拟环境中选择对应的一行。示例检查带原生目录的文件，保留输入，每次使用新的输出目录。
+
+~~~sh
+# Windows + desktop Word
+python scripts/main.py finish draft.docx --require-toc --render --trusted --strict --out proof-word
+# Linux + LibreOffice Writer + Python UNO
+python scripts/main.py finish draft.docx --require-toc --renderer libreoffice --render --trusted --strict --out proof-linux
+~~~
+
+获准修改副本后，才加 `--native-toc` 同步简单数字页码。空目录首次另加 `--insert-toc-after N`，N 取自本稿已核实的目录标题段号。可单独选择 `--align-toc`、`--fix-images`、`--bind-sources` 或 `--keep-tables`。先读[参数、限制与验收步骤](references/delivery.md)。严格模式返回 2 表示仍有失败、待复核或证据不足的项目，请打开 `report.html` 查看。
+
+### 手机上看起来错位怎么办？
+
+先将原始 DOCX 下载到手机，在 [Word 的打印布局](https://support.microsoft.com/zh-cn/word/use-word-views-to-read-or-edit-your-document) 中查看，或关闭 [WPS 的适应手机](https://www.wps.cn/learning/course/detail/id/12870)。聊天预览、窄屏重排或缺少原字体都可能改变显示。交付时建议同时提供可编辑 DOCX 和在目标软件里核对过的 PDF。若 PDF 也出现裁切，请回到原稿检查图片行距、表格和分页。
+
+## 常用排版场景
 
 | 排版任务 | 可以直接做什么 |
 | --- | --- |
@@ -148,8 +179,8 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 
 | 任务 | 命令 |
 | --- | --- |
-| 核对目录、插图、表格及来源与物理页 | `finish` |
 | 查看可写属性、只读设置和检测范围 | `capabilities` |
+| 校验原生目录、图片、表格与资料来源 | `finish` |
 | 识别段落、表格和分节，提取规则 | `inspect` · `learn` |
 | 列出版本、修订规则、比较版本 | `list` · `revise` · `diff` |
 | 只读检查、生成副本并复查 | `audit` · `apply` |
@@ -239,6 +270,6 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 
 ## 开发与分发
 
-**Beta 3 验收**　Windows Python 3.11 通过 272 项，WSL Linux Python 3.12 通过 270 项，跳过 2 项依赖 Office 转换样式表的测试。六项新属性连续三轮修改 **6 → 0 → 0** 处。10 项只读设置的测试中，预置的差异连续三轮均被发现，文档部件保持不变。
+**Beta 4 独立验收**　Windows Python 3.11 通过 308 项，WSL Ubuntu 22.04 Python 3.12 通过 306 项，跳过 2 项需要 Office 公式转换样式表的测试。另测 60 条三级目录、跨 4 页的 80 行长表、空目录新建和回存后的目录读取。使用独立输出目录，三轮串接。
 
 完整依赖安装后运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`。测试采用合成文稿。桌面 Word 校样单独验证。发布准备见[构建与署名检查](RELEASE.md)，源码许可见 [MIT](LICENSE)。用户文档、字体、Office 资源和外部依赖未包含在源码包中。

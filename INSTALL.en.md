@@ -1,10 +1,8 @@
 # Install and upgrade · v0.1.0-beta.4
 
-On Linux, `finish --renderer libreoffice --render --trusted` updates the index, exports a proof and checks page labels. Install Writer, a compatible Python UNO bridge and full dependencies. Select a matching interpreter with `--uno-python /usr/bin/python3` if needed. Review the [examples and limitations](references/delivery.md).
-
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-Use the supplied local candidate ZIP and SHA256SUMS.txt. Install in a new directory and keep the previous profile library. This build is unpublished. Run `python scripts/main.py --check-env` and see the [cross-platform guide](references/portable.md).
+Download the [Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip) and [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) into a fresh directory. The verified archive retains its candidate labels and earlier download links to preserve the tested bytes. Follow the [current installation guide](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.en.md). Run `python scripts/main.py --check-env` after installation. See the [cross-platform guide](references/portable.md).
 
 ## Choose a setup
 
@@ -51,6 +49,16 @@ python3 -m venv .venv
 ~~~
 
 In the user guide, replace each Windows interpreter path with `.venv/bin/python`. Desktop Word automation requires Windows.
+
+## Optional Linux proof engine
+
+Use trusted local files only. Install LibreOffice Writer, a matching Python UNO bridge and the document fonts. Typical Ubuntu packages include `libreoffice-writer` and `python3-uno`. Check the Math component for equations. Verify `soffice --version` and `/usr/bin/python3 -c "import uno"`. Substitute the vendor Python path when appropriate. Install the full dependencies first.
+
+~~~sh
+.venv/bin/python scripts/main.py finish draft.docx --require-toc --renderer libreoffice --uno-python /usr/bin/python3 --render --trusted --strict --out linux-proof
+~~~
+
+This example checks an existing TOC. For exit code 2, inspect `linux-proof/report.html`, `proof.pdf` and `pagination.json`. See [creating, refreshing and verifying a TOC](references/delivery.md).
 
 ## Optional Codex setup
 

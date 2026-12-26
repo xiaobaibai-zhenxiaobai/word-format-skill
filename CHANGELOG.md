@@ -1,21 +1,32 @@
 # 更新记录 · Changelog
 
-## v0.1.0-beta.4 · 未发布 / Unreleased
+## [v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) · 2026-12-26 · 预发布版 / Pre-release
 
-Linux 的 `finish --renderer libreoffice --render --trusted` 支持通过 Writer 刷新索引、生成校样和核验页码。需要系统中的 LibreOffice Writer、兼容的 Python UNO 桥及完整依赖。可用 `--uno-python /usr/bin/python3` 指定解释器。阅读[使用条件与示例](references/delivery.md)，核对目录条目、页码依据和实际版面。
+[下载 ZIP · Download](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip) · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) · [中文安装](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.md) · [English setup](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.en.md) · [使用示例 · Examples](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/references/delivery.md)
 
-On Linux, `finish --renderer libreoffice --render --trusted` updates the index, exports a proof and checks page labels. Install Writer, a compatible Python UNO bridge and full dependencies. Select a matching interpreter with `--uno-python /usr/bin/python3` if needed. Review the [examples and limitations](references/delivery.md).
+### 中文
 
-回存目录支持按域读取。PDF 单独扫描不证明页码正确。检测到多级数字标题时，先复核候选映射。
+**把模板规则、Word 原生排版和真实分页串在一起。** Beta 4 的 `finish` 会单独检查图片、表格、目录与资料来源，获准后只向新副本写入指定修改。原稿保留，检查报告可在本地查看。
 
-Check nested contents, unresolved page destinations and numeric heading suggestions manually. Standalone scans do not verify navigation.
+- **创建、刷新、验证目录。** 支持从大纲创建原生目录，将与一至三级标题逐条匹配的简单静态目录转成可更新的域，并读取 LibreOffice 回存的内容控件。逐项比对目录行、正文标题、印刷页码，保留物理页和证据类型。
+- **Linux 真实校样。** 在安装 Writer、匹配的 Python UNO 和所需字体后，选择 `--renderer libreoffice --render --trusted`。独立进程在临时副本中刷新索引并导出 PDF，检查分页稳定性。简单数字缓存可按需同步。
+- **修复文图错位。** 检查固定行距裁切，保留独立图片原始尺寸。控制指定短表同页，核实长表跨页位置、图题和相邻资料来源。继续支持重复表头、行保护、续表、公式编号和文献交叉引用。
+- **提高复杂报告的识别准确度。** 避免正文数据表中的姓名字段把整篇报告锁成封面。可复核多级标题候选映射，识别带空格的附录标题，限制文献样式的修改范围。
+- **明确验收边界。** PDF 单独扫描不能确认目录跳转目标。模板缺少段落样本、标题无法匹配或无可信分页证据时保留未实测。更新了 `SKILL.md`、双语安装与验收说明。
 
-**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
+发布前在 Windows 通过 308 项测试，WSL Linux 通过 306 项，2 项依赖 Office 公式转换组件的测试跳过。真实报告在 Word 和 LibreOffice 分别连续三轮，修改数均为 **54 → 0 → 0**，两边分别核对 **46/46** 条目录。不同平台可能换行和分页不同，请检查实际字体、封面、图表、空白页及目标环境的 PDF。
 
-- 增加目录角色识别、原生目录创建和静态目录转换。分别核对标题缩进、右制表位与刷新后的数字页码。修正附录目录项误归类。
-- 识别继承的图片固定行距冲突和 PDF 严重裁切。按需为指定短表、图表与来源设置同页约束，检查实际分页。完善双语验收说明、严格退出和独立副本保护。
-- Added opt-in Word TOC creation, conversion, tab alignment and page cache verification. Fixed appendix entries being mistaken for body headings in a contents list.
-- Detect inherited line-height conflicts and severe PDF image clipping. Keep selected short tables and source notes together and measure Word page ranges. Updated operator guidance and strict proof checks.
+### English
+
+**Follow a template through to the final page.** The new `finish` command checks pictures, tables, source notes and tables of contents. Select repairs independently and write them to a new file while keeping the original.
+
+- **Create, refresh and verify a native TOC.** Build one from outline levels 1–3, convert a matching static list or read entries inside a Writer content control. Check visible entries against body headings and printed numbers. Inspect individual physical pages and the evidence used.
+- **Render on Linux.** With LibreOffice Writer, matching Python UNO and the required fonts, choose `--renderer libreoffice --render --trusted`. An isolated process updates the index in a temporary copy, checks pagination stability and exports a PDF. Simple numeric labels can be synchronized separately.
+- **Keep related content together.** Repair clipping from exact line spacing on standalone pictures without shrinking the image. Keep selected short tables together. Check table spans, captions and adjacent source notes alongside repeating headers, row protection, editable equations and citation links.
+- **Handle complex reports.** Distinguish name fields in data tables from cover information. Review numeric heading suggestions bound to the manuscript and keep bibliography edits out of recognized appendices.
+- **Know what was verified.** A standalone PDF scan cannot certify page destinations. Missing samples, ambiguous titles and absent layout evidence stay visible. The skill instructions and both setup guides describe the checks.
+
+Pre-release testing passed 308 tests on Windows and 306 on WSL Linux. Two tests required an Office math stylesheet unavailable in that Linux environment. On a real report, each engine recorded **54 → 0 → 0** changes and verified **46 of 46** entries against its own layout. Fonts and pagination can differ. Review the cover, illustrations, blank pages and PDF in the target environment.
 
 ## [v0.1.0-beta.3](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3) · 2026-12-22 · 预发布版 / Pre-release
 

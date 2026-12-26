@@ -1,18 +1,49 @@
 # Word Format Skill · Format and proof Word documents
 
-**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
-
-On Linux, `finish --renderer libreoffice --render --trusted` updates the index, exports a proof and checks page labels. Install Writer, a compatible Python UNO bridge and full dependencies. Select a matching interpreter with `--uno-python /usr/bin/python3` if needed. Review the [examples and limitations](references/delivery.md).
-
-Use `finish` to check for clipped inline pictures, misaligned page labels and detached source notes. Create a native Word TOC, refresh page labels and verify table spans in a trusted Word proof. Review actual pages before delivery. Public download links below are for Beta 3.
-
-[中文](README.md) · **[Download Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
+[中文](README.md) · **[Download Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
 
 **Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the header fill in a single table or connect chapter headings, captions, equation numbers, continued tables and citations throughout a manuscript. Word Format Skill preserves the original, saves a new DOCX, reopens it to verify the changes and produces searchable English and Chinese reports.
 
-**[v0.1.0-beta.3 pre-release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3)** adds six selective edits, ten read-only checks for East Asian typography and document settings, and a breakdown of what was checked for each role. Mark essential properties as required. Missing evidence prevents a pass even when every other check succeeds.
+**[v0.1.0-beta.4 pre-release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4)** introduces `finish`. Refresh a native table of contents in desktop Word or Linux LibreOffice, export a PDF and check where each heading appears. Catch stale page labels, clipped pictures, split short tables and detached source notes in the same review.
 
-[Before and after](#before-and-after) · [Edit a table header](#change-only-the-header-fill-and-vertical-alignment) · [Six native Word operations](#six-native-word-operations) · [Prompts for Codex](#prompts-to-try-in-codex) · [Cross-platform guide](references/portable.md)
+[TOC comparison](#can-a-perfectly-aligned-contents-page-still-be-wrong) · [Before and after](#before-and-after) · [Edit a table header](#change-only-the-header-fill-and-vertical-alignment) · [Six native Word operations](#six-native-word-operations) · [Prompts for Codex](#prompts-to-try-in-codex) · [Cross-platform guide](references/portable.md)
+
+## Can a perfectly aligned contents page still be wrong?
+
+All 16 entries in this five-page example originally pointed to page 1. The headings were on pages 2–5. Beta 4 refreshed the index in LibreOffice on Linux and matched every entry to the body. These images are excerpts from the actual PDF exports.
+
+| Direct export with stale labels | Refreshed and checked against the body |
+| --- | --- |
+| [![All 16 entries point to page 1](docs/showcase/toc-before.png)](docs/showcase/toc-before.png) | [![The same entries now point to pages 2 through 5](docs/showcase/toc-after.png)](docs/showcase/toc-after.png) |
+
+## From a template to a checked DOCX and PDF
+
+- **Native tables of contents.** Create a Word field from a confirmed contents title and outline levels 1–3, or convert a simple static list that matches the headings. Align page numbers independently of heading indents. Read index entries inside content controls saved by LibreOffice without shifting paragraph IDs.
+- **Pictures and source notes.** Find standalone inline pictures clipped by exact line spacing. Change the line height to a minimum while preserving image dimensions. Check where figures, captions, table endings and adjacent source notes actually land.
+- **Short and long tables.** Keep selected short tables together where space allows. Configure repeating headers, protect rows and split continued tables at reviewed positions. Check the page range of each measured table in the proof.
+- **Complex templates.** Trace style inheritance and separate cover forms, signature blocks and assessment sheets from data tables. For consistent numeric outlines, `inspect` can propose a file-bound `suggested-map.json`. Review it before passing `--map`. Missing body samples stay visible and bibliography styling stops at recognized appendix headings.
+- **Page-level evidence.** `TOC.native` checks the field. `TOC.refresh` compares titles and cached labels after the index update. `TOC.pages` matches entries to body headings and printed numbers in the PDF. See `pagination.json` for the evidence, physical pages and file digests. A PDF scan alone cannot establish destinations.
+
+**Three consecutive passes on one real report.** Windows Word produced 33 pages and Linux LibreOffice produced 34. Both verified **46 of 46** entries against their own layouts. Three printed page numbers differed between engines. Each recorded **54 → 0 → 0** changes and produced byte-identical DOCX files within that environment. The proofs still flagged whitespace. Writer also flagged a split cover and a blank page. Review the final layout in the target application.
+
+### Try a trusted local copy
+
+Install the full dependencies, activate the virtual environment and choose one command from the skill directory. These commands check a file with an existing native TOC. Use a fresh output folder for each run.
+
+~~~sh
+# Windows + desktop Word
+python scripts/main.py finish draft.docx --require-toc --render --trusted --strict --out proof-word
+# Linux + LibreOffice Writer + Python UNO
+python scripts/main.py finish draft.docx --require-toc --renderer libreoffice --render --trusted --strict --out proof-linux
+~~~
+
+To update simple numeric labels in an authorized copy, add `--native-toc`. To create a new TOC, also supply `--insert-toc-after N` on the first run only. Use the inspected contents title paragraph for N. Choose repairs individually with `--align-toc`, `--fix-images`, `--bind-sources` or `--keep-tables`. Read the [delivery checks](references/delivery.md). Exit code 2 in strict mode calls for a review of mismatches, warnings or missing evidence in `report.html`.
+
+### Reading a DOCX on a phone
+
+Download the original file and switch to [Print Layout in Word](https://support.microsoft.com/en-gb/word/use-word-views-to-read-or-edit-your-document) or turn off phone reflow in WPS. Chat previews, screen reflow and missing fonts can change line breaks and pagination. Share the editable DOCX alongside a PDF verified in the target application. If the PDF is also clipped, check spacing, tables and page breaks in the source.
+
+## Common formatting tasks
 
 | Your document | What you can do |
 | --- | --- |
@@ -148,8 +179,8 @@ Use existing PDFs directly. To make a proof from a trusted file, `render` uses d
 
 | Task | Commands |
 | --- | --- |
-| Verify contents, images, tables and source positions | `finish` |
 | List writable properties, read-only settings and detected effects | `capabilities` |
+| Check the TOC, pictures, tables and source notes | `finish` |
 | Inspect structure and learn rules | `inspect` · `learn` |
 | List, revise and compare profiles | `list` · `revise` · `diff` |
 | Audit a file or edit and recheck a copy | `audit` · `apply` |
@@ -267,6 +298,6 @@ Keep full reports, logs, files, maps and profiles private. For feedback, use the
 
 ## Development
 
-**Beta 3 verification.** Windows with Python 3.11 passed 272 tests. Linux under WSL with Python 3.12 passed 270 and skipped two requiring an Office conversion stylesheet. The six new properties produced **6 → 0 → 0** edits. Checks of the ten read-only settings found the seeded mismatch in all three passes and left document parts unchanged.
+**Beta 4 verification.** Windows with Python 3.11 passed 308 tests. WSL Ubuntu 22.04 with Python 3.12 passed 306 and skipped two requiring an Office conversion stylesheet. Additional three-pass trials covered a 60-entry, three-level TOC, 80 data rows across four pages, creation from an empty contents page and indexes saved by Writer.
 
 With the full dependencies installed, run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Tests use synthetic files. Desktop Word verification is separate. See the [source archive checklist](RELEASE.md) and [MIT license](LICENSE). User files, fonts, Office resources and third-party dependencies are outside the source archive.
