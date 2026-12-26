@@ -1,4 +1,4 @@
-"""Local proof checks. Only the two explicit Word adapters start Office.
+"""Local proof checks. Desktop rendering requires an explicit trusted request.
 No manuscript strings from the PDF are included in findings.
 """
 from __future__ import annotations
@@ -72,7 +72,52 @@ def _font_key(name):
     return "".join(re.sub(r"^[A-Z]{6}\+", "", name).split()).casefold()
 
 
-def _object_risks(page, shape, *, compare, collect_fonts):
+def _clip_fraction(obj, api, box):
+    """Bounding-box upper bound on visibility. Do not infer intent from a crop."""
+    clip=api.FPDFPageObj_GetClipPath(obj.raw)
+    if not clip:
+        return None
+    x0,y0,x1,y1=box
+    left,bottom,right,top=box
+    count=api.FPDFClipPath_CountPaths(clip)
+    if not 0<count<=32:
+        return None
+    for index in range(count):
+        n=api.FPDFClipPath_CountPathSegments(clip,index)
+        if not 3<=n<=256:
+            return None
+        points=[]
+        for j in range(n):
+            seg=api.FPDFClipPath_GetPathSegment(clip,index,j)
+            x,y=ctypes.c_float(),ctypes.c_float()
+            if not seg or not api.FPDFPathSegment_GetPoint(seg,ctypes.byref(x),ctypes.byref(y)):
+                return None
+            if not math.isfinite(x.value) or not math.isfinite(y.value):
+                return None
+            points.append((x.value,y.value))
+        xs,ys=zip(*points)
+        if max(xs)<=min(xs) or max(ys)<=min(ys):
+            return None
+        left,bottom=max(left,min(xs)),max(bottom,min(ys))
+        right,top=min(right,max(xs)),min(top,max(ys))
+    return round(100*max(0,min((right-left)/(x1-x0),(top-bottom)/(y1-y0))),1)
+
+
+def _toc_columns(groups,width):
+    # Use end glyphs, not the first digit of multi-digit folios.
+    ends=[]
+    for _,row in groups:
+        ordered=sorted(row)
+        line="".join(c for _,c,_ in ordered)
+        if (re.search(r"[.．·…․]{4,}(?:[0-9]{1,5}|[ivxlcdm]{1,8})$",line,re.I)
+                and ordered[-1][0]>.55*width):
+            ends.append(ordered[-1][0])
+    if len(ends)>=3 and max(ends)-min(ends)>max(7,.012*width):
+        return dict(entries=len(ends),spread_pt=round(max(ends)-min(ends),1))
+    return None
+
+
+def _object_risks(page, shape, *, compare, collect_fonts, clips=None):
     """Inspect direct objects in paint order. Bounds are clues, not proof of clipping."""
     pdf,np = _libraries()
     api = pdf.raw
@@ -121,6 +166,10 @@ def _object_risks(page, shape, *, compare, collect_fonts):
             continue
         if kind == api.FPDF_PAGEOBJ_IMAGE:
             images += int(w>24 and h>20)
+            if clips is not None and w>=36 and h>=36 and not compare:
+                fraction=_clip_fraction(obj,api,(l,b,r,t))
+                if fraction is not None and fraction<80:
+                    clips.append(fraction)
             outside += int(l<left-1 or b<bottom-1 or r>right+1 or t>top+1)
         else:
             # Parallel rules that cross a crop edge at distinct positions.
@@ -162,7 +211,11 @@ def _inspect(page, compare=False, *, collect_fonts=False):
         n = tp.count_chars()
         if n > 60000:
             raise ValueError("单页超过六万字符，请拆分或简化校样后再检查。")
-        text = re.sub(r"\s+", "", tp.get_text_bounded())
+        from .folio import read_page,clean
+        raw = tp.get_text_bounded()
+        text = clean(raw)
+        raw_lines=[clean(line) for line in raw.splitlines() if line.strip()]
+        contents=read_page(tp,(left,bottom,right,top)) if not rotated and not compare else {}
         origin_x, origin_y = ctypes.c_double(), ctypes.c_double()
         for i in range(n):
             value = pdf.raw.FPDFText_GetUnicode(tp, i)
@@ -188,8 +241,9 @@ def _inspect(page, compare=False, *, collect_fonts=False):
                         and math.isfinite(origin_y.value) and abs(top-origin_y.value-y)<=max(12,t-b)):
                     baseline = top-origin_y.value
                 rows.setdefault(round(baseline), []).append((x, chr(value), y))
+    clips=[]
     images,edge,unknown,fonts,overlap,grid = _object_risks(
-        page,raster.shape[:2],compare=compare,collect_fonts=collect_fonts)
+        page,raster.shape[:2],compare=compare,collect_fonts=collect_fonts,clips=clips)
     out += edge
     unreadable += unknown
     groups = []
@@ -214,7 +268,9 @@ def _inspect(page, compare=False, *, collect_fonts=False):
                 footer_number = y>=.875*h
                 candidate = (int(line),center/w,y/h)
     return dict(size=(w,h), raster=raster, text=text, points=points, fonts=fonts,
+                contents=contents,raw_lines=raw_lines,
                 footer_number=footer_number, folio_candidate=candidate,
+                clips=clips,toc_columns=_toc_columns(groups,w),
                 lines=lines, out=out, images=images, unreadable=unreadable, overlap=overlap, grid=grid,
                 rotation=page.get_rotation())
 
@@ -275,9 +331,11 @@ def _scan_pages(doc, collect_fonts):
         yield pending
 
 
-def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=()) -> list[dict]:
+def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=(), toc_state=None) -> list[dict]:
     """Flag visual risks per physical page; this is not a manual review."""
     _, np = _libraries()
+    from .folio import Contents
+    contents=Contents(toc_state)
     records, prev_images = [], 0
     first_labels,first_ruled=set(),0
     cover_checked=False
@@ -288,6 +346,7 @@ def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=()) -> list[d
     observed = set()
     with _pdf(path) as doc:
         for page_no,data in enumerate(_scan_pages(doc,bool(expected)),1):
+            contents.add(page_no,data)
             start = len(records)
 
             def flag(code, actual, expected, detail="", status="待复核"):
@@ -321,6 +380,17 @@ def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=()) -> list[d
                     if (expect_cover_lines and ruled<len(labels)) or (split and first_ruled>=2 and not ruled):
                         flag("cover_lines","封面字段附近未检出预期长横线","确认填写线是否完整",
                              "只检查可见长横线，无法判定源文件的下划线属性。")
+            if data.get("clips"):
+                flag("image_clip",{"max_visible_pct":data["clips"]},"100%",
+                     "图像裁剪框显著小于原图，请检查固定行距和有意裁切。")
+            if data.get("toc_columns"):
+                flag("toc_alignment",data["toc_columns"],"one column",
+                     "多行点引导符后的页码右端不同，请复核目录层级。")
+            if page_no>1 and any(y<.23*data["size"][1] and re.match(
+                    r"^(?:(?:资料|数据|图表|图片)?来源|(?:data)?sources?)[:：]",line,re.I)
+                    for y,line in rows[:2] if y==rows[0][0] or rows[0][0]<.115*data["size"][1]):
+                flag("source_break","source","same page",
+                     "页首出现来源行，请核对是否与上一页的图表分离。")
             if data["overlap"]:
                 flag("overlap","前景图像或填充区域与文字重叠","核对文字是否被遮挡",
                      "按绘制顺序和对象边界筛查，透明图像或装饰也可能触发。")
@@ -361,6 +431,7 @@ def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=()) -> list[d
                 flag("page", f"{len(rows)} 个文字行组，{images} 幅较大图片",
                      "未命中自动筛查条件", "仍需目视复核遮挡、图表细节和分页。", "通过")
             prev_images = images
+    records.extend(contents.findings())
     for index,name in enumerate(expected,1):
         found = name in observed
         records.append(_record("visual-qa","VIS.font","全文",
@@ -549,7 +620,7 @@ def _run_worker(command, work, timeout=480, grace=15):
         raise RuntimeError(f"{failure or '本机 Word 未完成导出或退出检查'}，步骤 {stage}。{detail}\n{message}")
 
 
-def _word_job(src, output, fmt):
+def _word_job(src, output, fmt, delivery=None):
     from .package import read_package
     src, output = Path(src), Path(output)
     if src.suffix.lower() not in {".doc", ".docx"} or output.suffix.lower() != "." + fmt:
@@ -575,6 +646,14 @@ def _word_job(src, output, fmt):
         if source_copy.suffix == ".docx":
             parts, root, _ = read_package(source_copy)
             _preflight(parts, root)
+            if delivery is not None:
+                from .delivery import _anchors
+                from .package import write_package
+                bindings=_anchors(root)
+                (work/"bindings.json").write_text(json.dumps(bindings),encoding="ascii")
+                marked=work/"marked.docx"
+                write_package(marked,parts,root)
+                marked.replace(source_copy)
         else:
             with source_copy.open("rb") as f:
                 if f.read(8) != bytes.fromhex("D0 CF 11 E0 A1 B1 1A E1"):
@@ -582,6 +661,8 @@ def _word_job(src, output, fmt):
         _run_worker([str(exe), "-NoProfile", "-NonInteractive", "-File", str(script),
                      "-InputCopy", str(source_copy), "-Format", fmt], work)
         state = json.loads((work / "state.json").read_text(encoding="utf-8-sig"))
+        if delivery is not None:
+            delivery.update(toc_lines=state["tocLines"],positions=state["positions"],tables=state["tables"])
         if source_copy.suffix == ".docx":
             from .package import W
             # Word numbers tables in its main story. Do not assume identity
@@ -605,10 +686,27 @@ def _word_job(src, output, fmt):
     return findings
 
 
-def render_word(src: Path, out_pdf: Path) -> list[dict]:
+def render_word(src: Path, out_pdf: Path, *, delivery=None) -> list[dict]:
     """Use only with explicit consent for a trusted, local file."""
     _libraries()
-    return _word_job(src, out_pdf, "pdf")
+    if delivery is not None or Path(src).suffix.lower()!=".docx":
+        return _word_job(src,out_pdf,"pdf",delivery)
+    from .package import read_package
+    from .styles import Styles
+    from .roles import classify
+    from .delivery import source_checks
+    from .toc import refreshed_labels
+    parts,root,_=read_package(Path(src))
+    rows,_=classify(root,Styles(parts))
+    state={}
+    findings=_word_job(src,out_pdf,"pdf",state)
+    positions={v["paragraph"]:(v["objectPage"],v["sourcePage"]) for v in state["positions"]}
+    findings.extend(source_checks(root,positions))
+    findings.extend(refreshed_labels(root,rows,state["toc_lines"])[0])
+    from .folio import bind
+    bind(state,parts,root,rows)
+    findings.extend(scan_pdf(out_pdf,toc_state=state))
+    return findings
 
 
 def convert_word(src: Path, out_docx: Path) -> list[dict]:

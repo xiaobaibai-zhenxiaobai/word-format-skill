@@ -1,5 +1,19 @@
 # 已知问题与排查 · Known issues
 
+**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
+
+Linux 的 `finish --renderer libreoffice --render --trusted` 支持通过 Writer 刷新索引、生成校样和核验页码。需要系统中的 LibreOffice Writer、兼容的 Python UNO 桥及完整依赖。可用 `--uno-python /usr/bin/python3` 指定解释器。阅读[使用条件与示例](references/delivery.md)，核对目录条目、页码依据和实际版面。
+
+On Linux, `finish --renderer libreoffice --render --trusted` updates the index, exports a proof and checks page labels. Install Writer, a compatible Python UNO bridge and full dependencies. Select a matching interpreter with `--uno-python /usr/bin/python3` if needed. Review the [examples and limitations](references/delivery.md).
+
+回存目录支持按域读取。PDF 单独扫描不证明页码正确。检测到多级数字标题时，先复核候选映射。
+
+Check nested contents, unresolved page destinations and numeric heading suggestions manually. Standalone scans do not verify navigation.
+
+只对简单静态目录与一至三级标题的明确对应关系执行自动转换。多目录、复杂域、非数字页码、故意裁切、合并长表、非连续来源均需人工核对。结构检查不能替代桌面 Word 的分页验收。
+
+Automatic conversion requires a simple list matching level 1–3 headings. Review multiple TOCs, complex fields, non-decimal labels, deliberate image crops, merged tables and nonadjacent sources manually. Verify pagination in the delivery application.
+
 ## [v0.1.0-beta.3](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3) · 预发布版 / Pre-release
 
 **封面末行**　`VIS.tail` 可能标出页底的两字表单标签，如“年级”。请先核对该行文字和位置。相邻页连续数字可帮助识别页码，特殊页脚仍需查看原页。

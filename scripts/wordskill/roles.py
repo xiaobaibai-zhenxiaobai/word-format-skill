@@ -43,6 +43,46 @@ def _chapter_title(t):
     return len(t)<90 and not re.search(r"[。！？；]",t) and (_CHAPTER_TITLE.match(t) or CHAPTER_PREFIX.match(t))
 
 
+def outline_candidates(ps, styles):
+    """Suggest a numbered sequence, never silently convert lists into headings."""
+    found = {}
+    for i,p in enumerate(ps,1):
+        t=text(p)
+        match=re.fullmatch(r"([1-9]\d?(?:[.．]\d{1,2}){0,2})[.．]?\s+(.+)",t)
+        if (not match or len(t)>65 or _FORM.search(t) or re.search("[。！？；!?;]",t)
+                or styles.list_info(p) or UNIT.match(match[2]) or QUANTITY.match(match[2])
+                or p.find(".//"+W+"tab") is not None or cover_label(t)
+                or not re.search(r"[^\W\d_]",match[2])):
+            continue
+        found[i]=tuple(int(v) for v in re.split("[.．]",match[1]))
+    # Consecutive children and a later chapter make a single numbered line
+    # much less likely to be a score, date or an instruction in a form.
+    for first,num in found.items():
+        if num!=(1,):
+            continue
+        children=[i for i in range(first+1,min(len(ps)+1,first+36)) if i in found]
+        if not children or found[children[0]]!=(1,1) or children[0]-first>6:
+            continue
+        later=next((i for i in children if len(found[i])==1),None)
+        if not later or found[later]!=(2,) or not any(found[i]==(1,2) for i in children if i<later):
+            continue
+        if any(_FORM.search(text(p)) or cover_label(text(p)) for p in ps[first:later-1]):
+            continue
+        out={}
+        last=()
+        for i,keynum in found.items():
+            if i<first:
+                continue
+            depth=len(keynum)
+            if (keynum[:-1]==last[:depth-1] and
+                    keynum[-1]==(last[depth-1]+1 if depth<=len(last) else 1)):
+                out[str(i)]="h"+str(depth)
+                last=keynum
+        if str(later) in out:
+            return out
+    return {}
+
+
 def _front_end(body, ps, styles, names, by_id, by_style):
     """Look for a cluster of fields first. Table cells never consume paragraph IDs."""
     def boundary(i,p,t):
@@ -66,6 +106,7 @@ def _front_end(body, ps, styles, names, by_id, by_style):
     report_fields = set()
     before_chapter = True
     form = False
+    hint = None
     for block in body[:64]:
         if block.tag == W+"p":
             count += 1
@@ -80,6 +121,16 @@ def _front_end(body, ps, styles, names, by_id, by_style):
                     before_chapter = False
             candidates = [block]
         elif block.tag == W+"tbl":
+            # A data table containing "Name" or "Student ID" after an
+            # established numeric outline is not another cover. Keep the
+            # boundary tentative, as for a lone numeric chapter.
+            if len(labels)>=2 and last<count:
+                if hint is None:
+                    hint=outline_candidates(ps,styles)
+                if hint:
+                    start=int(next(iter(hint)))
+                    if last<start<=count and not by_id.get(str(start)) and not by_style.get(names[start-1]):
+                        return start-1,start
             candidates = islice(block.iter(W+"p"), 40)
         else:
             continue
@@ -163,12 +214,14 @@ def classify(root, styles, mapping=None):
             return "toc"
         if k in TITLES:
             return TITLES[k]
-        if k in BACK or re.match(r"^附录[A-Z一二三四五六七八九十]\s",t):
+        if zone == "toc" and re.search(r"\d+$",t) and (re.search("[.…·]{2,}",t) or p.find(".//"+W+"tab") is not None):
+            return "toc"
+        if (k in BACK or re.match(r"^附录[A-Z一二三四五六七八九十]\s",t)
+                or (len(t)<=80 and not re.search(r"[。！？；!?;]",t) and
+                    re.fullmatch(r"(?:附录\s*[A-ZＡ-Ｚ一二三四五六七八九十0-9]|(?i:appendix)\s+[A-Z0-9])(?:[\s:：.．、-]+.+)?",t))):
             return "back"
         if not t and not any(n.tag in (W+"drawing", W+"pict",W+"object",M+"oMath") for n in p.iter()):
             return "skip"
-        if zone == "toc" and re.search(r"\d+$",t) and (re.search("[.…·]{2,}",t) or p.find(".//"+W+"tab") is not None):
-            return "toc"
         if s in ("title","文档标题","标题","主标题"):
             return "title"
         if level and 1 <= level <= 9:

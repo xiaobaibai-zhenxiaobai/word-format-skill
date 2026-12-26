@@ -1,4 +1,4 @@
 interface:
   display_name: "Word 模板排版与验收"
-  short_description: "提取和复用 Word 模板，按需修复八类排版问题并生成验收报告"
-  default_prompt: "使用 $word-format-skill 识别本次模板的格式，核对适用版本，按授权范围生成新副本并报告已通过和待复核的项目。"
+  short_description: "提取 Word 模板，核对目录、图片、跨页表格、来源和最终校样"
+  default_prompt: "使用 $word-format-skill 先运行版本和环境检查，分别检查目标稿和模板，按授权修改独立副本。用实际命令验收最终稿，说明校样证据、待复核和未实测项。"

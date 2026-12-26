@@ -132,6 +132,9 @@ def validate_result(parts,root,profile,opts,mapping,args):
     # selected role instead of claiming the paragraph was left untouched.
     results = [record("mapping","uncertain",f"段 {i}","待复核",rows[i-1][2],"明确角色",msg)
                for i,msg in notes]
+    if args.profile and not profile["roles"] and profile.get("review") and not only and not selected:
+        results.append(record("scope","scope.no_samples","全文","未实测",0,"paragraph samples",
+                              "模板无可用段落样本，请补充正文或确认映射。页面核对不代表正文样式已核验。"))
     checked = style_check(styles,all_rows,rules,False,exact_keys=bool(only))
     results.extend(checked)
     measured = {(x["role"],x["code"][6:]) for x in checked
@@ -289,7 +292,8 @@ def process(args):
                                                    and x.get("table") in measured)]
             results.extend(word_records)
             out_pdf_hash = sha(pdf.read_bytes())
-            results.extend(scan_pdf(pdf))
+            if src.suffix.lower()!=".docx":
+                results.extend(scan_pdf(pdf))
             if args.compare_pdf:
                 from .proof import compare_pdf
                 results.extend(compare_pdf(pdf,args.compare_pdf))

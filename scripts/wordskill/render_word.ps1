@@ -103,6 +103,11 @@ function Get-WordTableSpans($File, $Measured) {
         $last = $r.Information(3)
         if ($first -lt 1 -or $last -lt $first) { continue }
         $Measured.Add($number)
+        if ($checkDelivery) {
+            $repeat = $null
+            try { $repeat = [bool]$item.Rows.Item(1).HeadingFormat } catch {}
+            $tablePages.Add([ordered]@{number=$number;first=$first;last=$last;repeatHeader=$repeat})
+        }
         if ($last -gt $first) {
             $splits = @()
             try {
@@ -191,7 +196,28 @@ try {
     $checks = Test-WordFields $doc
     Set-ProofStage "check-tables"
     $measured = New-Object 'System.Collections.Generic.List[int]'
+    $checkDelivery = Test-Path -LiteralPath (Join-Path $dir "bindings.json")
+    $tablePages = New-Object 'System.Collections.Generic.List[object]'
     $spans = @(Get-WordTableSpans $doc $measured)
+    if ($checkDelivery) {
+        Set-ProofStage "source-pages"
+        $bindings = Get-Content -LiteralPath (Join-Path $dir "bindings.json") -Raw | ConvertFrom-Json
+        $positions = @(foreach ($pair in $bindings) {
+            $pages = @(foreach ($name in @($pair.anchor,$pair.source)) {
+                if ($doc.Bookmarks.Exists($name)) {
+                    $bound = $doc.Bookmarks.Item([ref]$name).Range.Duplicate
+                    $bound.Collapse(1)
+                    [int]$bound.Information(3)
+                } else { 0 }
+            })
+            [ordered]@{paragraph=$pair.paragraph;kind=$pair.kind;objectPage=$pages[0];sourcePage=$pages[1]}
+        })
+        $tocLines = @(foreach ($t in $doc.TablesOfContents) {
+            foreach ($line in ($t.Range.Text -split "[\r\n]+")) {
+                if ($line.Trim()) { $line.Trim() }
+            }
+        })
+    }
     $a = $first | ConvertTo-Json -Depth 5 -Compress
     $b = $second | ConvertTo-Json -Depth 5 -Compress
     $c = $final | ConvertTo-Json -Depth 5 -Compress
@@ -208,6 +234,11 @@ try {
         spans=$spans
         measured=$measured.ToArray()
         printRefresh=$printRefresh
+    }
+    if ($checkDelivery) {
+        $data["tables"] = $tablePages.ToArray()
+        $data["tocLines"] = $tocLines
+        $data["positions"] = $positions
     }
     $data | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $state -Encoding UTF8
 } catch {

@@ -1,5 +1,7 @@
 # Local source archive checklist
 
+**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
+
 **[Word Format Skill v0.1.0-beta.3](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3)** · 预发布版 / Pre-release · 2026-12-22
 
 使用发布标签和相同压缩环境复现附件。为保证验收包逐字节不变，包内说明保留候选状态和历史链接。当前说明见主分支。
@@ -22,7 +24,7 @@ Run from the project root with Python 3.11 or later. Use a new output path outsi
 
 ~~~powershell
 python -m unittest discover -s tests -v
-python tools/build_release.py ../word-format-skill-v0.1.0-beta.3.zip
+python tools/build_release.py ../word-format-skill-v0.1.0-beta.4.zip
 ~~~
 
 The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.0-beta.3 tag and use the same compression runtime. The main branch includes documentation updates made after the release.

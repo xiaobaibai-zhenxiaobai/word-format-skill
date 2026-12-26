@@ -7,6 +7,7 @@ import json
 import sys
 import importlib
 import platform
+import shutil
 import os
 
 
@@ -42,10 +43,12 @@ def environment():
     return dict(platform=platform.system(),python=platform.python_version(),packages=packages,
                 core=core,examples=core and packages["docx"],math_portable=core,office_xsl=sheet,
                 libreoffice_math=math_component,
+                linux_writer_on_path=sys.platform.startswith("linux") and bool(shutil.which("soffice") or shutil.which("libreoffice")),
                 pdf=core and all(packages[k] for k in ("PIL.Image","numpy","pypdfium2")),
                 word_registered=registered,windows_powershell=powershell,
                 hints=["Use a virtual environment and requirements-full.txt for examples and PDF checks.",
                        "LibreOffice may omit equations without Math. Verify the exported PDF with examples/math_probe.py.",
+                       "Linux finish --renderer libreoffice requires Writer and Python UNO. PATH detection does not test the UNO bridge.",
                        "Use --math-engine portable for basic MathML. Word rendering requires desktop Word on Windows."])
 
 
@@ -94,6 +97,20 @@ def parser(batch=False):
         return p
 
     sub("capabilities","列出样式、页面、只读与提示项 / Property catalog",source=False,out=False)
+
+    p=sub("finish","独立检查目录、插图与来源 / Delivery checks and opt-in repairs",strict=True)
+    p.add_argument("--fix-images",action="store_true",help="将过矮的独立图片段固定行距改为最小值")
+    p.add_argument("--align-toc",action="store_true",help="统一简单目录的页码制表位")
+    p.add_argument("--toc-right-cm",type=float,help="指定目录右端位置，单位 cm")
+    p.add_argument("--insert-toc-after",type=int,help="在指定的独立目录标题段后新建目录，须配合原生目录和可信渲染")
+    p.add_argument("--native-toc",action="store_true",help="转换匹配标题的静态目录，配合渲染同步页码")
+    p.add_argument("--require-toc",action="store_true",help="要求有一个 Word 目录域")
+    p.add_argument("--keep-tables",help="仅使点名的简单短表尽量同页，例如 2,4")
+    p.add_argument("--bind-sources",action="store_true",help="简单表尾和图片与紧邻的来源同页")
+    p.add_argument("--renderer",choices=("word","libreoffice"),help="选用排版引擎，默认 word。需 --render --trusted")
+    p.add_argument("--uno-python",type=Path,help="Linux 上能导入 uno 的 Python 绝对路径")
+    p.add_argument("--render",action="store_true",help="验证分页并扫描 PDF")
+    p.add_argument("--trusted",action="store_true",help="确认输入可信，允许所选引擎打开临时副本")
 
     def mapping(p):
         p.add_argument("--map",type=Path,help="本稿角色映射 JSON")
@@ -201,6 +218,10 @@ def template(args):
                 storage.dump(out/"samples.json",dict(source_sha256=digest,roles={}))
                 storage.dump(out/"inspection.json",view)
                 storage.dump(out/"map.json",dict(source_sha256=digest,paragraphs={},styles={}))
+                from wordskill.roles import outline_candidates
+                hints=outline_candidates([p for _,p,_,_ in rows],styles) if not args.map else {}
+                if hints and any(rows[int(i)-1][2]=="skip" for i in hints):
+                    storage.dump(out/"suggested-map.json",dict(source_sha256=digest,paragraphs=hints,styles={}))
             return dict(folder=str(args.out),paragraphs=len(view["paragraphs"]),sections=len(view["sections"]),
                         tables=len(view["tables"]),needs_mapping=len(view["review"]),read_only=view["read_only"])
         selection = storage.load_json(args.samples) if args.samples else None
@@ -257,7 +278,9 @@ def proofs(args):
             meta["第二份校样 SHA-256"] = sha(args.other.read_bytes())
         elif args.command=="render":
             pdf = out/"proof.pdf"
-            checks = proof.render_word(args.source,pdf)+proof.scan_pdf(pdf)
+            checks = proof.render_word(args.source,pdf)
+            if args.source.suffix.lower()!=".docx":
+                checks.extend(proof.scan_pdf(pdf))
             meta["校样 SHA-256"] = sha(pdf.read_bytes())
         else:
             checks = proof.convert_word(args.source,out/"converted.docx")
@@ -266,6 +289,9 @@ def proofs(args):
 
 
 def run(args):
+    if args.command=="finish":
+        from wordskill import delivery
+        return delivery.run(args)
     if args.command=="capabilities":
         from wordskill.coverage import CATALOG
         return dict(version=__version__,catalog=CATALOG,native=list(storage.NATIVE))

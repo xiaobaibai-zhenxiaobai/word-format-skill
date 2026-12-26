@@ -1,5 +1,11 @@
 # Word Format Skill · Word 模板排版与校样
 
+**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
+
+Linux 的 `finish --renderer libreoffice --render --trusted` 支持通过 Writer 刷新索引、生成校样和核验页码。需要系统中的 LibreOffice Writer、兼容的 Python UNO 桥及完整依赖。可用 `--uno-python /usr/bin/python3` 指定解释器。阅读[使用条件与示例](references/delivery.md)，核对目录条目、页码依据和实际版面。
+
+新命令 `finish` 可检查并按需修复图片被固定行距裁切、目录页码错列和图表来源分离。可以创建 Word 原生目录，按标题更新页码，核对表格的真实跨页范围。在可打印稿上使用 `--render --trusted --strict`，逐页复核。下面的公开下载指向上一版 Beta 3。
+
 [English](README.en.md) · **[下载 Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
 
 **给一份 Word 范文，找出稿件和模板的差别，再只改你指定的部分。** 可以只改第一张表的表头底色，也可以把整篇论文的多级标题、图表题注、公式编号、跨页续表和文献引用连起来。工具保留原稿，另存 DOCX，重新打开副本逐项复查，并生成可搜索的中英文报告。
@@ -138,10 +144,11 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 > 比较同一份报告在办公室和家里导出的两份 PDF，列出分页、字体或文字位置发生变化的页码。
 
 <details>
-<summary>按任务查找全部 14 个命令</summary>
+<summary>按任务查找全部 15 个命令</summary>
 
 | 任务 | 命令 |
 | --- | --- |
+| 核对目录、插图、表格及来源与物理页 | `finish` |
 | 查看可写属性、只读设置和检测范围 | `capabilities` |
 | 识别段落、表格和分节，提取规则 | `inspect` · `learn` |
 | 列出版本、修订规则、比较版本 | `list` · `revise` · `diff` |

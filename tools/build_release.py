@@ -29,6 +29,7 @@ examples/revision.json
 examples/roles.json
 examples/table-flags.json
 references/coverage.md
+references/delivery.md
 references/mathinput.md
 references/native.md
 references/profiles.md
@@ -43,6 +44,11 @@ scripts/wordskill/attributes.py
 scripts/wordskill/blocks.py
 scripts/wordskill/conventions.py
 scripts/wordskill/coverage.py
+scripts/wordskill/delivery.py
+scripts/wordskill/toc.py
+scripts/wordskill/folio.py
+scripts/wordskill/libreoffice.py
+scripts/wordskill/uno_worker.py
 scripts/wordskill/engine.py
 scripts/wordskill/layout.py
 scripts/wordskill/mathinput.py
@@ -74,6 +80,8 @@ tests/test_candidate_review.py
 tests/test_coverage.py
 tests/test_delivery.py
 tests/test_final_review.py
+tests/test_finish.py
+tests/test_interop.py
 tests/test_inheritance.py
 tests/test_interactions.py
 tests/test_international.py

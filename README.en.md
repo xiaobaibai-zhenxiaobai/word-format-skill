@@ -1,5 +1,11 @@
 # Word Format Skill · Format and proof Word documents
 
+**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
+
+On Linux, `finish --renderer libreoffice --render --trusted` updates the index, exports a proof and checks page labels. Install Writer, a compatible Python UNO bridge and full dependencies. Select a matching interpreter with `--uno-python /usr/bin/python3` if needed. Review the [examples and limitations](references/delivery.md).
+
+Use `finish` to check for clipped inline pictures, misaligned page labels and detached source notes. Create a native Word TOC, refresh page labels and verify table spans in a trusted Word proof. Review actual pages before delivery. Public download links below are for Beta 3.
+
 [中文](README.md) · **[Download Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
 
 **Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the header fill in a single table or connect chapter headings, captions, equation numbers, continued tables and citations throughout a manuscript. Word Format Skill preserves the original, saves a new DOCX, reopens it to verify the changes and produces searchable English and Chinese reports.
@@ -138,10 +144,11 @@ Use existing PDFs directly. To make a proof from a trusted file, `render` uses d
 > Compare the PDFs I exported at home and at the office. List the pages where pagination, fonts or text positions differ.
 
 <details>
-<summary>Find all 14 commands by task</summary>
+<summary>Find all 15 commands by task</summary>
 
 | Task | Commands |
 | --- | --- |
+| Verify contents, images, tables and source positions | `finish` |
 | List writable properties, read-only settings and detected effects | `capabilities` |
 | Inspect structure and learn rules | `inspect` · `learn` |
 | List, revise and compare profiles | `list` · `revise` · `diff` |

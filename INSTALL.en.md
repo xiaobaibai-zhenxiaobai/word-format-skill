@@ -1,8 +1,10 @@
-# Install and upgrade · v0.1.0-beta.3
+# Install and upgrade · v0.1.0-beta.4
+
+On Linux, `finish --renderer libreoffice --render --trusted` updates the index, exports a proof and checks page labels. Install Writer, a compatible Python UNO bridge and full dependencies. Select a matching interpreter with `--uno-python /usr/bin/python3` if needed. Review the [examples and limitations](references/delivery.md).
 
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-Download the [Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip) and [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) into a fresh directory. The verified archive retains its candidate labels and earlier download links to preserve the tested bytes. Follow the [current installation guide](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.en.md). Run `python scripts/main.py --check-env` after installation. See the [cross-platform guide](references/portable.md).
+Use the supplied local candidate ZIP and SHA256SUMS.txt. Install in a new directory and keep the previous profile library. This build is unpublished. Run `python scripts/main.py --check-env` and see the [cross-platform guide](references/portable.md).
 
 ## Choose a setup
 
@@ -15,12 +17,12 @@ Download the [Beta 3 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-
 
 ## Windows PowerShell
 
-1. Place `word-format-skill-v0.1.0-beta.3.zip` and `SHA256SUMS.txt` in a new folder. Open PowerShell there. Verify the source separately. A matching digest detects file changes but cannot identify the sender.
+1. Place `word-format-skill-v0.1.0-beta.4.zip` and `SHA256SUMS.txt` in a new folder. Open PowerShell there. Verify the source separately. A matching digest detects file changes but cannot identify the sender.
 2. Check `py -3.11 --version`. If you have Python 3.12, substitute `py -3.12`. Without the launcher, check `python --version` and use `python` if it is 3.11 or newer.
 3. Run each line and check that it succeeds. If you already have the source tree, start with the virtual environment command in the directory containing `SKILL.md`.
 
 ~~~powershell
-$zip = ".\word-format-skill-v0.1.0-beta.3.zip"
+$zip = ".\word-format-skill-v0.1.0-beta.4.zip"
 $expected = ((Get-Content -LiteralPath .\SHA256SUMS.txt -TotalCount 1) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw "ZIP checksum mismatch" }
 if (Test-Path -LiteralPath .\word-format-skill) { throw "Choose an empty folder" }
@@ -32,7 +34,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe scripts/main.py --version
 ~~~
 
-The final two lines should print `No broken requirements found.` and `0.1.0-beta.3`. No activation or system execution policy change is required. Continue with the [English synthetic example](README.en.md). Expect 11 deliberate mismatches before editing and a pass in scope afterwards. With core dependencies alone, try `.\.venv\Scripts\python.exe scripts/main.py --help`.
+The final two lines should print `No broken requirements found.` and `0.1.0-beta.4`. No activation or system execution policy change is required. Continue with the [English synthetic example](README.en.md). Expect 11 deliberate mismatches before editing and a pass in scope afterwards. With core dependencies alone, try `.\.venv\Scripts\python.exe scripts/main.py --help`.
 
 ## macOS and Linux
 
@@ -40,7 +42,7 @@ These are suggested CLI steps for document structure checks. Core features were 
 
 ~~~sh
 python3 --version
-python3 -m zipfile -e word-format-skill-v0.1.0-beta.3.zip .
+python3 -m zipfile -e word-format-skill-v0.1.0-beta.4.zip .
 cd word-format-skill
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-full.txt

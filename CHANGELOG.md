@@ -1,5 +1,22 @@
 # 更新记录 · Changelog
 
+## v0.1.0-beta.4 · 未发布 / Unreleased
+
+Linux 的 `finish --renderer libreoffice --render --trusted` 支持通过 Writer 刷新索引、生成校样和核验页码。需要系统中的 LibreOffice Writer、兼容的 Python UNO 桥及完整依赖。可用 `--uno-python /usr/bin/python3` 指定解释器。阅读[使用条件与示例](references/delivery.md)，核对目录条目、页码依据和实际版面。
+
+On Linux, `finish --renderer libreoffice --render --trusted` updates the index, exports a proof and checks page labels. Install Writer, a compatible Python UNO bridge and full dependencies. Select a matching interpreter with `--uno-python /usr/bin/python3` if needed. Review the [examples and limitations](references/delivery.md).
+
+回存目录支持按域读取。PDF 单独扫描不证明页码正确。检测到多级数字标题时，先复核候选映射。
+
+Check nested contents, unresolved page destinations and numeric heading suggestions manually. Standalone scans do not verify navigation.
+
+**v0.1.0-beta.4 · 本地候选，未发布 / Unpublished local candidate.** [交付验收说明 / Delivery checks](references/delivery.md)
+
+- 增加目录角色识别、原生目录创建和静态目录转换。分别核对标题缩进、右制表位与刷新后的数字页码。修正附录目录项误归类。
+- 识别继承的图片固定行距冲突和 PDF 严重裁切。按需为指定短表、图表与来源设置同页约束，检查实际分页。完善双语验收说明、严格退出和独立副本保护。
+- Added opt-in Word TOC creation, conversion, tab alignment and page cache verification. Fixed appendix entries being mistaken for body headings in a contents list.
+- Detect inherited line-height conflicts and severe PDF image clipping. Keep selected short tables and source notes together and measure Word page ranges. Updated operator guidance and strict proof checks.
+
 ## [v0.1.0-beta.3](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.3) · 2026-12-22 · 预发布版 / Pre-release
 
 [下载 ZIP · Download](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/word-format-skill-v0.1.0-beta.3.zip) · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) · [中文安装](INSTALL.md) · [English setup](INSTALL.en.md) · [范围与限制 / Coverage](references/coverage.md)

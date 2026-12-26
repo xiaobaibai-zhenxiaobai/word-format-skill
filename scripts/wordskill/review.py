@@ -219,6 +219,10 @@ def _notes(parts, root):
 
 def review(parts, root, rows):
     """Return IDs, counts and geometry only. The passed document is never mutated."""
+    from .styles import Styles
+    from .delivery import image_risk
+    from .toc import analyze
+    styles = Styles(parts)
     context = _containers(root, rows)
 
     def locate(node):
@@ -239,7 +243,12 @@ def review(parts, root, rows):
                                  "检查文本溢出和浮动位置，框内文字未参与正文验收"))
         else:
             p = next(node.iterancestors(W + "p"), node)
-            records.append(_drawing(node, where, geo, peers.setdefault(p, []), counts[label]))
+            result = _drawing(node, where, geo, peers.setdefault(p, []), counts[label])
+            if node.tag==WP+"inline" and p.tag==W+"p" and (risk:=image_risk(p,styles)):
+                result.update(status="不符合",detail="嵌入对象高于段落固定行距，可能被裁切。请改为最小值并检查校样。")
+                result["actual"].update(risk)
+            records.append(result)
+    records.extend(analyze(root,rows,styles)[0])
     records.extend(_pictures(parts, root, locate))
     records.extend(_links(root, locate))
     records.extend(_notes(parts, root))
