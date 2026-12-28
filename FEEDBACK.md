@@ -1,4 +1,4 @@
-# Beta 用户反馈 · Beta feedback
+# 用户反馈 · User feedback
 
 [中文排查](KNOWN_ISSUES.md) · [English troubleshooting](KNOWN_ISSUES.md) · [安装](INSTALL.md) · [Install](INSTALL.en.md)
 

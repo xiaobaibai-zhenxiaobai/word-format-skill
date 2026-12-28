@@ -1,8 +1,10 @@
-# Install and upgrade · v0.1.0-beta.4
+# Install and upgrade · v0.1.0
 
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-Download the [Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip) and [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) into a fresh directory. The verified archive retains its candidate labels and earlier download links to preserve the tested bytes. Follow the [current installation guide](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.en.md). Run `python scripts/main.py --check-env` after installation. See the [cross-platform guide](references/portable.md).
+This is the **local v0.1.0 release build, pending public release**. Use the supplied ZIP and its matching `SHA256SUMS.txt` in a new folder. The previous public version has a different checksum. After setup, check `--version` and `--check-env`. See the [selection walkthrough](references/focus.md) and [paired proofs](references/pairs.md).
+
+An early local experiment may have the same filename and version. Keep it separate and use the checksum for this build. After installation, run `python scripts/main.py capabilities` with the virtual environment interpreter. Check that `parameter_counts.total` equals 65 and that `word_properties` is present.
 
 ## Choose a setup
 
@@ -15,12 +17,12 @@ Download the [Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-
 
 ## Windows PowerShell
 
-1. Place `word-format-skill-v0.1.0-beta.4.zip` and `SHA256SUMS.txt` in a new folder. Open PowerShell there. Verify the source separately. A matching digest detects file changes but cannot identify the sender.
+1. Place `word-format-skill-v0.1.0.zip` and `SHA256SUMS.txt` in a new folder. Open PowerShell there. Verify the source separately. A matching digest detects file changes but cannot identify the sender.
 2. Check `py -3.11 --version`. If you have Python 3.12, substitute `py -3.12`. Without the launcher, check `python --version` and use `python` if it is 3.11 or newer.
 3. Run each line and check that it succeeds. If you already have the source tree, start with the virtual environment command in the directory containing `SKILL.md`.
 
 ~~~powershell
-$zip = ".\word-format-skill-v0.1.0-beta.4.zip"
+$zip = ".\word-format-skill-v0.1.0.zip"
 $expected = ((Get-Content -LiteralPath .\SHA256SUMS.txt -TotalCount 1) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw "ZIP checksum mismatch" }
 if (Test-Path -LiteralPath .\word-format-skill) { throw "Choose an empty folder" }
@@ -32,7 +34,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe scripts/main.py --version
 ~~~
 
-The final two lines should print `No broken requirements found.` and `0.1.0-beta.4`. No activation or system execution policy change is required. Continue with the [English synthetic example](README.en.md). Expect 11 deliberate mismatches before editing and a pass in scope afterwards. With core dependencies alone, try `.\.venv\Scripts\python.exe scripts/main.py --help`.
+The final two lines should print `No broken requirements found.` and `0.1.0`. No activation or system execution policy change is required. Continue with the [English synthetic example](README.en.md). Expect 11 deliberate mismatches before editing and a pass in scope afterwards. With core dependencies alone, try `.\.venv\Scripts\python.exe scripts/main.py --help`.
 
 ## macOS and Linux
 
@@ -40,7 +42,7 @@ These are suggested CLI steps for document structure checks. Core features were 
 
 ~~~sh
 python3 --version
-python3 -m zipfile -e word-format-skill-v0.1.0-beta.4.zip .
+python3 -m zipfile -e word-format-skill-v0.1.0.zip .
 cd word-format-skill
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-full.txt
@@ -77,3 +79,5 @@ First run the example in the separate CLI setup above. Skip this section for CLI
 - For Codex, back up the previous skill outside the discovery locations before installing a replacement. To roll back, restore the earlier directory and interpreter. Avoid merging files from different versions.
 - Recheck mappings and table positions before reusing any structural plan. To uninstall, preserve your work and profiles first, then remove the specific skill directory and its dedicated environment.
 - See [troubleshooting](KNOWN_ISSUES.md) or [prepare a local feedback draft](FEEDBACK.md).
+
+After installing the full dependencies, `python examples/focus_demo.py demo-selection` generates two files and their maps. To render a trusted synthetic document three times, run `python tools/check_rounds.py --renderer word --trusted --out rounds-word` on Windows or replace `word` with `libreoffice` for Linux. Set `--uno-python` if needed. Check the actual fonts, Writer and Math components separately. The package contains no fonts, Office software or third-party wheels.

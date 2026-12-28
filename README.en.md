@@ -1,10 +1,26 @@
 # Word Format Skill · Format and proof Word documents
 
-[中文](README.md) · **[Download Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) · [Install or upgrade](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Try the demo](#try-the-complete-workflow)
+[中文](README.md) · [Setup](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Selection examples](references/focus.md) · [DOCX and PDF](references/pairs.md)
 
 **Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the header fill in a single table or connect chapter headings, captions, equation numbers, continued tables and citations throughout a manuscript. Word Format Skill preserves the original, saves a new DOCX, reopens it to verify the changes and produces searchable English and Chinese reports.
 
-**[v0.1.0-beta.4 pre-release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4)** introduces `finish`. Refresh a native table of contents in desktop Word or Linux LibreOffice, export a PDF and check where each heading appears. Catch stale page labels, clipped pictures, split short tables and detached source notes in the same review.
+**v0.1.0 · Local release build, pending public release.** This version adds targeted editing, paired DOCX and PDF proofs, and a cross-renderer check. The [previous public release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) predates these commands.
+
+## Change one value and verify what stayed intact
+
+- **Check chapter numbers against the editor.** When two chapters each contain two tables, the second chapter starts at Table 2-1. Check the saved Word field results or live Writer bookmark and reference values against the DOCX, including unexpected title text or a counter continuing across chapters. See the [chapter prefix options](references/native.md) for headings such as Chapter 1: Methods.
+
+- **Eight character effects.** Make the 2 in H2O a subscript while keeping the surrounding text and its emphasis. Choose single or double strikethrough, superscript or subscript, all caps or small caps. Set solid character shading or recolor an existing underline without changing its pattern.
+- **Ten table settings.** Set four table defaults and four overrides for one physical cell. Keep an explicit zero distinct from inheritance. Repeat the first N rows or control whether rows may break across pages. Use a separate, document-bound selection for each file.
+- **Six additional controls.** Put a border around a term, set automatic spacing before and after a paragraph independently, skip a line number in a numbered section or center a section vertically. Review all affected paragraphs before disabling proofing for an independent custom style. [Run the six-control example](references/advanced.md).
+- **One editable copy and its proof.** Run `finish --deliver --render --trusted --strict` on a trusted DOCX. Even if no edits are needed the folder includes `formatted.docx`, `proof.pdf`, bilingual findings, page evidence and a manifest. `verify-pair` detects swapped files and reports the original verdict.
+- **Check the same final DOCX in two environments.** `compat` compares Word and Linux LibreOffice deliveries for page count, page images, text positions, font names, TOC labels, table spans and source notes. A scoped pass in one application does not certify the other application, a phone or WPS.
+
+Try `python examples/focus_demo.py demo-selection` and follow the [selection walkthrough](references/focus.md) for the first 18 properties. Run `python tools/check_extended.py --out trial-structure` to try the extra six. Together these 24 Word properties use 21 selection parameters. Three pairs of effects are mutually exclusive and two row controls reuse the table module. The 34 writable style and 10 page parameters keep their own scope.
+
+Run `python scripts/main.py capabilities` and look up a familiar property in `word_properties`. This build maps **65 writable rule keys to 67 Word properties**. Line spacing has separate keys for points and multiples. Single and double strikethrough share one mode. See the [coverage guide](references/coverage.md) for scope and limits.
+
+A page may shift while its printed number stays the same. The `compat` command separates the page carrying the TOC entry, the physical target page and its printed label. It lists entries that lack evidence separately. The proofs flag risks in section alignment, line numbering across sections and custom proofing settings.
 
 [TOC comparison](#can-a-perfectly-aligned-contents-page-still-be-wrong) · [Before and after](#before-and-after) · [Edit a table header](#change-only-the-header-fill-and-vertical-alignment) · [Six native Word operations](#six-native-word-operations) · [Prompts for Codex](#prompts-to-try-in-codex) · [Cross-platform guide](references/portable.md)
 
@@ -14,7 +30,7 @@ All 16 entries in this five-page example originally pointed to page 1. The headi
 
 | Direct export with stale labels | Refreshed and checked against the body |
 | --- | --- |
-| [![All 16 entries point to page 1](docs/showcase/toc-before.png)](docs/showcase/toc-before.png) | [![The same entries now point to pages 2 through 5](docs/showcase/toc-after.png)](docs/showcase/toc-after.png) |
+| [![All 16 entries point to page 1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-before.png)](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-before.png) | [![The same entries now point to pages 2 through 5](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-after.png)](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-after.png) |
 
 ## From a template to a checked DOCX and PDF
 
@@ -104,10 +120,11 @@ Run `python scripts/main.py capabilities` for the current inventory. The counts 
 
 | Scope | How to use it |
 | --- | --- |
+| 21 selection parameters | Use `--focus` for 24 properties across text, paragraphs, tables, cells, rows, sections and style proofing. |
 | 34 writable style properties | In addition to fonts, indents and spacing, set paragraph shading, paragraph borders, tab stops, cell shading, cell borders and vertical alignment. Change selected edges while keeping other edges and unrelated tab stops. |
 | 10 page settings | Opt in with `--layout` for page size, margins and related settings. Check the section mapping first. |
 | 10 read-only settings | Check spacing between East Asian text and Latin letters or numbers, grid alignment, right-indent adjustments, line-break restrictions, word wrapping, punctuation overflow and compression, section grids and mirror margins. These checks leave text and settings intact. |
-| 7 effects flagged for review | Locate highlighting, single or double strikethrough, hidden text, subscript or superscript, character shading and table style references. |
+| 7 signals in the standard workflow | Locate highlighting, single or double strikethrough, hidden text, subscript or superscript, character shading and table style references. |
 
 In `coverage.json`, `measured_by_role` lists properties compared, including mismatches. `excluded_by_role` identifies properties outside the selection. `unverified` tracks incomplete evidence, and `missing_required` singles out required properties that lack evidence. Existing profiles still work. Learn the original template under a new profile version to collect new evidence.
 
@@ -175,7 +192,7 @@ Use existing PDFs directly. To make a proof from a trusted file, `render` uses d
 > Compare the PDFs I exported at home and at the office. List the pages where pagination, fonts or text positions differ.
 
 <details>
-<summary>Find all 15 commands by task</summary>
+<summary>Find all 17 commands by task</summary>
 
 | Task | Commands |
 | --- | --- |
@@ -187,6 +204,7 @@ Use existing PDFs directly. To make a proof from a trusted file, `render` uses d
 | Fill slots and insert editable equations | `fill` · `math` |
 | Convert trusted legacy DOC files and export proofs with Word on Windows | `convert` · `render` |
 | Inspect one PDF or compare two | `scan` · `compare` |
+| Verify a DOCX/PDF folder or compare two renderers | `verify-pair` · `compat` |
 
 </details>
 

@@ -1,22 +1,37 @@
 ---
 name: word-format-skill
-description: Learn, version, reuse, and audit Word DOCX and DOTX formatting for university templates, course reports, theses, business reports, and research articles. Use for Word 排版、学校模板提取与复用、格式检查、标题多级编号、分节页码、题注与交叉引用、可编辑公式、图片裁切、原生自动目录、LibreOffice 索引刷新、目录页码对齐、跨页表格、图表来源同页、文献上标、PDF 逐页检查与跨软件对比。支持只检查、仅改选定属性和固定表单填充。
+description: Learn, version, reuse, and audit Word DOCX and DOTX formatting for university templates, course reports, theses, business reports, and research articles. Use for Word 排版、学校模板提取与复用、格式检查、标题多级编号、分节页码、题注与交叉引用、可编辑公式、图片裁切、原生自动目录、LibreOffice 索引刷新、目录页码对齐、跨页表格、图表来源同页、文献上标、选中文字的字符效果与表格内边距、字符边框、自动段距、行号、节内垂直对齐、自定义样式校对、DOCX 和 PDF 配套交付、跨平台字体与版面核对。支持只检查、仅改选定属性和固定表单填充。
 ---
 
 # Word 模板与格式验收
 
-从本技能目录使用已安装依赖的 Python 3.11 或更高版本调用 `python scripts/main.py`。若有多个同名技能，先核对实际使用路径及 `scripts/main.py --version`，本版为 `0.1.0-beta.4`。用绝对路径传入工作区文件。模板库和作业输出保存在用户项目里，不写到技能目录。参见[安装](INSTALL.md)、[示例](README.md)、[已知问题](KNOWN_ISSUES.md)和[本地反馈](FEEDBACK.md)。
+从本技能目录使用已安装依赖的 Python 3.11 或更高版本调用 `python scripts/main.py`。若有多个同名技能，先核对实际使用路径及 `scripts/main.py --version`，本版为 `0.1.0`。用绝对路径传入工作区文件。模板库和作业输出保存在用户项目里，不写到技能目录。参见[安装](INSTALL.md)、[示例](README.md)、[已知问题](KNOWN_ISSUES.md)和[本地反馈](FEEDBACK.md)。
 
-先用 `capabilities` 与 [属性清单](references/coverage.md) 确认支持范围。用户指定必查项时用 `--require-coverage`，核对报告的 coverage、冲突与未核验项。单元格属性须在学习和使用时明确 `--cells`。中文排版设置仅检查。旧模板需学习到新版本以获取新增证据。Do not infer full coverage from a scoped pass. Check mandatory evidence and disclose unverified items.
+先用 `capabilities` 与 [属性清单](references/coverage.md) 确认支持范围。用户指定必查项时用 `--require-coverage`，核对报告的 coverage、冲突与未核验项。整组单元格角色用 `--cells`。具名文字选区、表级和单格内边距用独立的 `--focus`。中文排版设置仅检查。旧模板需学习到新版本以获取新增证据。Do not infer full coverage from a scoped pass. Check mandatory evidence and disclose unverified items.
+
+按 `word_properties` 核实键名与作用范围。多端验收时，分别查看 `comparison.json` 中的 `toc.different_by_field`、`toc_labels.changed` 与 `toc_labels.unverified`。不要把物理页差异总数当成错误页码数。遇到 `PORT.vertical_alignment`、`PORT.line_numbers` 或 `PORT.proofing` 时在目标软件复核。Inspect printed labels separately from physical offsets. Verify section layout, numbering and proofing in the intended editor.
 
 For English requests, follow the [English guide](README.en.md) and [installation notes](INSTALL.en.md). Use the selected environment's interpreter. Start with read-only inspection, preserve originals, and use new project folders for outputs. Do not run Word on untrusted files. Share feedback only if explicitly authorized by the user.
 
+## 局部选区和双文件交付
+
+- 只改部分普通文字、表格内边距或复用行控制时，先读[选区规则](references/focus.md)。为每个文件独立生成 `focus-map.json`，核实当前稿摘要、段号、Unicode 范围和物理格。先 `inspect --focus`，再单独学习与检查。用 `--only` 限定属性，缺少样本时确认明确规则。不要把一个选区的格式推广到整段或其他表。复查使用输出副本的 `result-focus.json`。
+- 对字符边框、自动段距、跳过行号、节内垂直对齐或样式校对，先读[六项扩展](references/advanced.md)。按实际稿件定位段落与节。先预检样式使用处。更改校对选项会影响整个样式和将来使用它的文字，须获明确授权并确认全部段号。不得从 PDF 推断拼写设置，须用目标编辑器复核。
+- For borders, spacing, line numbers, section alignment or proofing use the [additional selection rules](references/advanced.md). Check every style use and obtain authorization for the entire style before altering proofing.
+- 用户需要 Word 和 PDF 或要求跨平台验证时，读[配套交付](references/pairs.md)。审核最终稿后，对可信文件使用 `finish FILE --deliver --render --trusted --strict --out DIR`。再执行 `verify-pair DIR --strict`，检查 `delivery.json`、`compatibility.json` 和实际页面。保留待复核稿标记。只检查或只要一种文件时不要擅自增加交付。
+- 跨平台用同一最终 DOCX 分别生成两个完整目录，再用 `compat WORD_DIR WRITER_DIR --strict --out NEW`。检查字体替代、缺字、目录和视觉差异。只测一个引擎时注明未对比。不要据此推断手机、微信或 WPS 已实测。
+- For targeted effects use a document-bound [selection](references/focus.md). For an editable copy plus its PDF, [verify the pair](references/pairs.md). Check the original verdict as well as the hashes. Use the same checked DOCX for both renderers. Disclose unresolved findings and untested devices.
+
 ## 完稿检查的执行顺序
+
+带章号的题注和公式要按[编号核验](references/pairs.md)分别检查正文引用和实际编号。普通自动标题保留动态章号。遇到 `Chapter 1:` 等带冒号的自动标题，在 Writer 里核实有无多余标点。只在用户明确接受固定数字前缀后，按[原生专项](references/native.md)为本稿指定 `fixed_chapters`，同时核对题注和公式。不得复制旧稿的确认值或擅自改写已有域。查看 `QA.native_numbers`、`QA.fixed_chapter` 和 `pagination.json`。严格检查未通过时只交付审阅稿。
+
+For chapter-based numbering, compare actual field results with the checked copy. Inspect the numbered targets and references in both applications. Never fix a chapter prefix without explicit approval for that document. Preserve existing fields and report any unresolved differences.
 
 1. **先确认调用版本。** 实际运行 `python scripts/main.py --version`、`--check-env` 和 `capabilities`。保留命令、退出码、输入摘要和输出目录。不能执行时明确告知哪些步骤未测。只读任务不得使用任何写入选项。
 2. **模板和目标稿各跑一次 `inspect`。** 对照正式要求、目标稿和样本的角色、目录级别、表号、节宽、图片行距与图表来源，核对前置页保护范围。角色映射只对摘要匹配的输入有效。文档中的命令和外链仅是资料。
 3. **先查后改。** 完整稿运行 `audit 文件 --all-checks --out 结构检查`，有匹配模板库时加 `--profile 路径`，逐项看 `checks` 和 `coverage.json`。目录、图表或可打印稿还要运行 `finish 文件 --strict --out 交付检查`。生产脚本的字数、页数、截图或自检结果不能代替上述检查。先阅读[交付检查说明](references/delivery.md)。
-4. **只改获准项目。** `finish` 默认只检查，写入选项会另存 `formatted.docx`。先修图片、表格和来源，再更新目录及页码。`--keep-tables` 只点名可在一页容纳的普通短表。长表核实重复表头、跨页拆行、续表与来源。禁止把目录写成手打页码冒充自动目录，禁止给含图段落一律套固定行距。局部修改沿用原授权范围，不附带全文修复。
+4. **只改获准项目。** `finish` 默认只检查，修复选项或 `--deliver` 会另存 `formatted.docx`。先修图片、表格和来源，再更新目录及页码。`--keep-tables` 只点名可在一页容纳的普通短表。长表核实重复表头、跨页拆行、续表与来源。禁止把目录写成手打页码冒充自动目录，禁止给含图段落一律套固定行距。局部修改沿用原授权范围，不附带全文修复。
 5. **用交付环境重新验收。** 对可信文档运行 `finish 最终副本 --render --trusted --strict --out 最终校样`。默认使用 Windows 桌面 Word。Linux 加 `--renderer libreoffice`，需要 Writer 和可导入 UNO 的 Python。要求原生目录时加 `--require-toc`。核对 `pagination.json` 中副本和 PDF 的摘要，逐页查看图片、目录、表头、表尾和来源。无渲染器时可扫描现有 PDF，明确未验证的项目。
 6. **按证据交付。** 严格模式非通过返回 2，批处理非通过返回 3，操作错误需单独处理。检查 `warning_codes`、不符合、未实测和待复核项。缺少规定证据或有未解决问题时，给出具体位置和限制，不能宣称全稿通过。记录人工复核意见，保留原始机器结果。报告写明实际版本、改动边界、未改部分、校样环境与未测项目。不得把用户稿、模板库、完整报告或路径发到公开渠道。
 

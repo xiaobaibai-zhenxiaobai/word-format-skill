@@ -59,6 +59,26 @@
 - `equation` 标记独立原生 OMML 公式。保留数学树，按本节可用宽度设置中央、右侧制表位，编号采用全角括号。仅明确选定 `number_unlabelled` 时给无号公式编号。`unwrap_display` 可移除只有一道公式的简单显示外壳，可能改变行内字形。多栏、矩阵对齐块、跨行式、图片和 OLE 公式需复核。长式是否撞号必须看校样。
 - 正文提及通过 `REF 书签名 \h` 指向对应编号。存在重号时，可用 `targets` 按“原段号:原提及”关联目标原段号。同一段同一原文只选一个目标。日期、金额、单位和歧义语境保留。存在旧序列、受保护对象时可能整组跳过。
 
+### 章号、标点和重新计数 · Chapter labels and restarts
+
+新建的图、表、公式各用独立的章内 SEQ 序列。两章各两张表，正常应为 1-1、1-2、2-1、2-2。普通自动标题通过数字型 STYLEREF 取得章号。手打章号保留固定数字。跨章复制或移动对象不会自动更换其 SEQ 名称，请重新核对各章计数和引用。已有自动域保持原状。
+
+Writer 24.2 的实测样本中，自动标题 `Chapter 1: Methods` 的冒号可能进入编号，出现 `1:-1`。若需保留标题标点且用户接受固定数字前缀，可以在创建新题注和公式号前，确认每个一级标题的原始段号和章号。以下仅展示本稿绑定计划里的 `modules` 内容。示例中第 1 段和第 8 段恰好是前两章的一级标题。
+
+~~~json
+{
+  "numbering": {"apply": true, "mode": "chapter", "language": "en", "suffix": ":"},
+  "captions": {"apply": true, "fixed_chapters": {"1": 1, "8": 2}},
+  "equations": {"apply": true, "fixed_chapters": {"1": 1, "8": 2}}
+}
+~~~
+
+用 `inspect` 生成本稿的 `native-plan.json`，保留外层 `source_sha256`。只启用用户授权的模块。已经有自动一级标题时省略 `numbering`。使用 `apply --native PLAN --enable-native --require-bound-plan` 写到新目录。章号须与本次识别的从 1 起的顺序相符。无对应一级标题、过期计划或不一致的确认值会被拒绝。不能存入通用模板。只对指定模块和章节固定数字前缀，章内序号和 REF 引用仍为域。更换章序后复核。若旧稿已经带有错误编号域，保留该稿，回到转换前的副本或在目标编辑器中人工核对。
+
+New figures, tables and equations use separate SEQ counters in each chapter. Expect 1-1, 1-2, 2-1, 2-2 across two chapters. Verify numbering after moving items between chapters because the SEQ names stay with the items. Typed chapter labels have a literal prefix. Existing fields are preserved.
+
+Writer 24.2 may import the colon in a heading such as `Chapter 1: Methods` into the number, resulting in `1:-1`. With explicit approval, set literal chapter prefixes for the specified modules and headings only. The example shows the `modules` portion of a plan where paragraphs 1 and 8 are the first two numbered headings. Use the original paragraph numbers and keep the current document digest from `inspect`. Omit `numbering` for existing automatic headings. Use `--require-bound-plan`. Values must match the recognized one-based chapter order. Never store these confirmations in a reusable profile. SEQ and REF fields remain live. Review after any chapter changes. For an older converted document, keep the original and work from a pre-conversion copy or check existing fields in the editor.
+
 ## 表格
 
 ### 只调整重复表头或禁止拆行

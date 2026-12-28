@@ -262,6 +262,9 @@ def run(args):
     from .review import review
     import tempfile
     from shutil import copyfile
+    deliver=getattr(args,"deliver",False)
+    if deliver and not (args.render and args.trusted):
+        raise ValueError("--deliver requires --render --trusted on a trusted local copy.")
     if args.toc_right_cm is not None and (not args.align_toc or not 0<args.toc_right_cm<=55):
         raise ValueError("Use --align-toc with a valid --toc-right-cm.")
     if args.insert_toc_after is not None and not (args.native_toc and args.render):
@@ -299,7 +302,12 @@ def run(args):
                 write_package(doc,parts,root)
             else:
                 copyfile(args.source,doc)
+        elif deliver:
+            doc=folder/"formatted.docx"
+            copyfile(args.source,doc)
         parts,root,new_digest=read_package(doc)
+        if not changes and new_digest!=digest:
+            raise ValueError("Unmodified copy differs from the original.")
         _check_copy(original,parts,root,initial,False,args.insert_toc_after)
         styles=Styles(parts)
         rows,_=classify(root,styles)
@@ -335,7 +343,14 @@ def run(args):
             proof_checks.extend(refreshed)
             from .folio import bind
             bind(state,parts,root,rows)
+            proof_digest=proof._digest(pdf)
+            from . import number_labels
+            number_labels.check(root,state,proof_checks)
             proof_checks.extend(proof.scan_pdf(pdf,toc_state=state))
+            if deliver:
+                from . import portability
+                evidence=portability.inspect(parts,root,pdf,renderer or "word",proof_checks)
+                storage.dump(folder/"compatibility.json",dict(evidence,source_sha256=new_digest,pdf_sha256=proof_digest))
             if args.keep_tables:
                 wanted=set(map(int,args.keep_tables.split(",")))
                 pages={r["number"]:r for r in state["tables"]}
@@ -345,9 +360,12 @@ def run(args):
                     proof_checks.append(report.record("tables","TBL.kept",f"第 {i} 张表",status,t,"one page",
                                                       "检查指定短表起止页是否相同。"))
             positions={v["paragraph"]:(v["objectPage"],v["sourcePage"]) for v in state["positions"]}
-            storage.dump(folder/"pagination.json",dict(source_sha256=new_digest,pdf_sha256=sha(pdf.read_bytes()),
+            if proof._digest(pdf)!=proof_digest:
+                raise ValueError("PDF changed while checking.")
+            storage.dump(folder/"pagination.json",dict(source_sha256=new_digest,pdf_sha256=proof_digest,
                          renderer=renderer or "word",toc_validation=state.get("verification",[]),
-                         positions=state["positions"],tables=state["tables"],toc_entries=len(state["toc_lines"])))
+                         positions=state["positions"],tables=state["tables"],toc_entries=len(state["toc_lines"]),
+                         native_numbers=state.get("native_numbers",[])))
         checks=review(parts,root,rows)+source_checks(root,positions)
         checks.extend(proof_checks)
         if not args.render:
@@ -360,5 +378,9 @@ def run(args):
             raise ValueError("Input changed during inspection.")
         meta={"任务":"finish","原稿 SHA-256":digest,"复查文件 SHA-256":new_digest}
         if args.render:
-            meta["校样 SHA-256"]=sha(pdf.read_bytes())
-        return report.write(folder,meta,checks,changes)
+            meta["校样 SHA-256"]=proof_digest
+        result=report.write(folder,meta,checks,changes)
+        if deliver:
+            from . import pairs
+            return pairs.seal(folder,renderer or "word",result,digest)
+        return result

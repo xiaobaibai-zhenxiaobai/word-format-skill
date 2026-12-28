@@ -99,6 +99,7 @@ def parser(batch=False):
     sub("capabilities","列出样式、页面、只读与提示项 / Property catalog",source=False,out=False)
 
     p=sub("finish","独立检查目录、插图与来源 / Delivery checks and opt-in repairs",strict=True)
+    p.add_argument("--deliver",action="store_true",help="出具配套 DOCX、PDF、兼容性记录及清单，需 --render --trusted")
     p.add_argument("--fix-images",action="store_true",help="将过矮的独立图片段固定行距改为最小值")
     p.add_argument("--align-toc",action="store_true",help="统一简单目录的页码制表位")
     p.add_argument("--toc-right-cm",type=float,help="指定目录右端位置，单位 cm")
@@ -123,6 +124,7 @@ def parser(batch=False):
 
     p = sub("inspect","只读识别角色、样式来源、表格与页面")
     mapping(p)
+    p.add_argument("--focus",type=Path,help="只读预检选区，列出可学习参数及限制 / Preview named selections")
     p.add_argument("--preview",action="store_true",help="在本地检查清单中包含段落与表头前 64 字，勿公开")
     p = sub("learn","从模板提取共识属性到新版本",out=False)
     mapping(p)
@@ -130,6 +132,7 @@ def parser(batch=False):
     p.add_argument("--kind",choices=storage.KINDS,default="generic")
     p.add_argument("--samples",type=Path,help="本模板确认的代表段落 JSON，仅影响指定角色")
     p.add_argument("--capture-structure",action="store_true",help="将显式节页码与表头、拆行规则纳入自动检查")
+    p.add_argument("--focus",type=Path,help="仅学习本模板指定文字、简单表格和单元格 / Bound focus-map.json")
     p.add_argument("--rules",type=Path)
     p = sub("revise","派生规则版本，原始版本只读",out=False)
     library(p)
@@ -142,6 +145,7 @@ def parser(batch=False):
         p = sub(command,desc,strict=True)
         mapping(p)
         p.add_argument("--profile",type=Path,help="模板版本目录或 profile.json")
+        p.add_argument("--focus",type=Path,help="只处理绑定本稿的具名选区，支持 --only / Bound focus-map.json")
         p.add_argument("--native",type=Path,help="本稿的专项 JSON，按专项替换存档配置")
         p.add_argument("--require-bound-plan",action="store_true",help="只接受与当前文档摘要匹配的专项计划")
         p.add_argument("--all-checks",action="store_true",help="追加六个结构专项的检查")
@@ -170,6 +174,9 @@ def parser(batch=False):
     p.add_argument("--expect-font",action="append",default=[],metavar="NAME",
                    help="核对整份 PDF 是否出现指定的 BaseFont 名称，可重复指定")
     p = sub("compare","比较两份同源 PDF",strict=True)
+    p.add_argument("other",type=Path)
+    sub("verify-pair","复核交付目录的文件摘要和检查状态 / Verify a delivery folder",out=False,strict=True)
+    p = sub("compat","比较同一 DOCX 的 Word 和 LibreOffice 交付目录 / Compare two verified deliveries",strict=True)
     p.add_argument("other",type=Path)
     for command,desc in (("render","用 Word 重开并导出校样"),("convert","用 Word 将旧式 DOC 转为 DOCX 副本")):
         p = sub(command,desc,strict=True)
@@ -205,6 +212,12 @@ def template(args):
                 rows,_ = engine.classify(root,styles,engine.mapping_for(args.map,digest))
                 view["object_review"] = review(parts,root,rows)
                 view["stories"] = story_index(parts,root,args.preview)
+                if args.focus:
+                    from wordskill import focus
+                    targets = focus.targets(storage.load_json(args.focus),digest)
+                    sample = focus.Selection(parts,root,engine.mapping_for(args.map,digest))
+                    properties,evidence = sample.observe(targets)
+                    view["focus"] = dict(learnable=properties,evidence=evidence)
                 if args.preview:
                     from wordskill.roles import text
                     from wordskill.package import W
@@ -215,6 +228,7 @@ def template(args):
                         if tr is not None:
                             item["preview"] = " | ".join(text(tc) for tc in tr.findall(W+"tc"))[:64]
                 storage.dump(out/"native-plan.json",dict(source_sha256=digest,modules={}))
+                storage.dump(out/"focus-map.json",dict(source_sha256=digest,targets=targets if args.focus else {}))
                 storage.dump(out/"samples.json",dict(source_sha256=digest,roles={}))
                 storage.dump(out/"inspection.json",view)
                 storage.dump(out/"map.json",dict(source_sha256=digest,paragraphs={},styles={}))
@@ -228,14 +242,30 @@ def template(args):
         if args.samples and selection is None:
             raise ValueError("--samples 需要对象")
         p,ev = storage.learn(view,args.name,args.version,args.kind,selection)
+        if args.focus:
+            if args.cells or args.capture_structure or args.samples:
+                raise ValueError("--focus 请独立学习 / Learn named targets separately")
+            from wordskill import focus
+            choices = focus.targets(storage.load_json(args.focus),digest)
+            sample = focus.Selection(parts,root,engine.mapping_for(args.map,digest))
+            p["focus"],evidence = sample.learn(choices)
+            p.update(roles={},pages={},required=[],conflicts=[],review=[])
+            ev = {"_focus":evidence,"_inventory":view["inventory"]}
         ev["_structure"] = view["structure"]
         if args.capture_structure:
             p["native"] = deepcopy(view["structure"]["suggested_native"])
     if args.rules:
-        storage.override(p,storage.load_json(args.rules))
+        patch=storage.load_json(args.rules)
+        if cmd=="learn" and isinstance(patch,dict) and "focus" in patch:
+            if set(patch)-{"focus","note"} or args.cells or args.capture_structure or args.samples:
+                raise ValueError("选区规则需独立学习 / Learn focus rules separately")
+            if not args.focus:
+                p.update(roles={},pages={},required=[],conflicts=[],review=[])
+                ev={"_inventory":view["inventory"]}
+        storage.override(p,patch)
     path = storage.bundle_dir(args.library,args.name,args.version)
     storage.save(path,p,ev)
-    return dict(profile=str(path/"profile.json"),roles=list(p["roles"]),conflicts=len(p["conflicts"]),
+    return dict(profile=str(path/"profile.json"),roles=list(p["roles"]),focus=list(p.get("focus",{})),conflicts=len(p["conflicts"]),
                 needs_mapping=len(p["review"]),sections=len(p["pages"]))
 
 
@@ -289,15 +319,21 @@ def proofs(args):
 
 
 def run(args):
+    if args.command in ("verify-pair","compat"):
+        from wordskill import pairs
+        return pairs.verify(args.source) if args.command=="verify-pair" else pairs.compare(args)
     if args.command=="finish":
         from wordskill import delivery
         return delivery.run(args)
     if args.command=="capabilities":
-        from wordskill.coverage import CATALOG
-        return dict(version=__version__,catalog=CATALOG,native=list(storage.NATIVE))
+        from wordskill.coverage import CATALOG, public_index
+        return dict(version=__version__,catalog=CATALOG,native=list(storage.NATIVE),**public_index())
     if args.command in ("inspect","learn","revise","list","diff"):
         return template(args)
     if args.command in ("apply","audit"):
+        if args.focus:
+            from wordskill import focus
+            return focus.process(args)
         return engine.process(args)
     if args.command in ("fill","math"):
         return slots(args)

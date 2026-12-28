@@ -55,7 +55,9 @@ class Candidate(unittest.TestCase):
             self.assertIn("word-format-skill-v"+__version__+".zip",text)
             return re.findall(r"~~~(?:powershell|sh)\n(.*?)~~~",text,re.S)
         cn=commands("INSTALL.md")
-        self.assertEqual(len(cn),2)
+        self.assertEqual(len(cn),3)
+        self.assertIn("--renderer libreoffice",cn[2])
+        self.assertIn("--render --trusted --strict",cn[2])
         self.assertEqual(cn,commands("INSTALL.en.md"))
 
     def test_demo_both_languages(self):

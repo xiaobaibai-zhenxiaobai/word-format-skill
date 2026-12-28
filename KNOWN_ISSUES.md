@@ -1,5 +1,28 @@
 # 已知问题与排查 · Known issues
 
+## v0.1.0 · 适用范围 / Limits
+
+- 旧版的章号域在 Writer 中可能显示成章标题，序号也可能跨章继续。已有域不会被自动覆盖。新建的自动章号遇到 `Chapter 1:` 这类带冒号标题时，Writer 24.2 仍可能多出冒号。检查 `QA.native_numbers`。需要跨软件保留此类标题时，参见[固定数字前缀](references/native.md)。改变章节或跨章移动图表后要重新核对。
+- In Writer, older fields may display the heading text or continue a count across chapters. Existing fields are preserved. Writer 24.2 may include the colon in new numbers for headings like `Chapter 1:`. Inspect `QA.native_numbers` and the [fixed prefix option](references/native.md). Recheck items moved between chapters.
+
+- 在一份两节的合成稿上，Word 把第二节内容垂直居中并仅给第一节编号。Linux LibreOffice 24.2.7.2 的 PDF 把第二节内容排到页顶，行号延续到第二节。两边都是两页。工具会提示相应节号，不能保证其他版本的表现。参见[跨环境检查](references/pairs.md)。
+- In a two-section test, Word centered section two and limited line numbering to section one. The PDF from Linux LibreOffice 24.2.7.2 put section two at the top and continued the numbers. Both PDFs had two pages. Inspect the flagged sections. Other builds can behave differently.
+
+- 自动段距由排版程序计算。行号必须在本节启用。连续分节、分栏、带有继承或额外使用处的样式可能需要人工处理。先查看[六项选区限制](references/advanced.md)。不要用 PDF 判断校对选项是否生效。
+- Automatic spacing depends on the renderer. Check section numbering, continuous breaks, columns and every use of a custom style. See [selection limits](references/advanced.md). Verify proofing behavior in the editor.
+- 机器负载高时，分别执行 Word 和 Writer 校样。若启动或退出超时，请保存当前日志、确认应用状态并换新目录复验。已导出的文件不能代替完整校验。
+- On a busy host, run each renderer separately. If startup or shutdown times out, retain the logs, check the application state and retry in a fresh directory. Verify the full set before using the output.
+- Linux 校样失败时，先看最后记录的步骤。遇到 `uno` 或 `connect`，核对匹配的 Python UNO 和 Writer 是否能启动。遇到 `open`、`refresh` 或 `measure`，用可信副本检查能否打开、更新目录和稳定分页。遇到 `export` 或 `close`，核对 PDF 导出与进程退出。步骤只能定位故障范围。不要沿用中断的输出。
+- On Linux, check the last recorded step. For `uno` or `connect`, verify the Python UNO bridge and Writer startup. For `open`, `refresh` or `measure`, inspect a trusted copy, index refresh and pagination. For `export` or `close`, check PDF export and shutdown. A step alone cannot establish the cause. Discard incomplete work.
+
+- 如果 Word 自动化启动超时，在继续前先核对实例、打开的文档与后台任务。启动阶段的 PID 只说明发现了新进程，不能证明归属。程序不会强制结束 Word。未取得实例时不能保证自动退出。先核查再用新输出目录重试。
+- If Word fails during COM activation, inspect the running instances and open documents before retrying. A possible PID in the diagnostic is not proof of ownership. The worker does not force-close Word and cannot guarantee cleanup of an instance that COM never returned.
+
+- 字符选区限正文顶层普通文字。复杂域、链接、批注、上下标引文、公式、保护区或选区内同项混杂时，保留并复核。选区边界按 Unicode 码点指定，先确认选择完整字形。表格限规则网格，合并、嵌套、浮动、复杂条件样式或边距单位不明确时请人工核对。表头和断行是行标志，须另看实际分页。
+- 字体族按正文普通文字和整份 PDF 对照。不同字体别名、转曲、图片、主题、静默回退都会影响结果。多字同形是风险信号，无法识别全部缺字。页面含精确行距时仍需目视复核。交付清单可检查本地文件是否对应，不认证生成者身份。手机、微信和 WPS 未实机验证。
+- Plain top-level text and regular tables only. Review fields, links, comments, formulas, protected ranges, mixed effects, merged or nested grids, floating tables and complex styles. Select complete graphemes using Unicode code point offsets. Check actual paging after changing row flags.
+- Font families are compared at document level. Aliases, outlines, images, substitutions and complex scripts can hide differences. Repeated glyph detection is heuristic. A manifest checks file consistency without authenticating its author. Mobile viewers, WeChat and WPS require separate testing.
+
 ## [v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) · 预发布版 / Pre-release
 
 - **版面依赖环境。** 屏幕重排、字体替代、分节起始页与引擎差异都会影响分页。手机上用整页或打印布局查看，对照最终 PDF。能提取文字不代表字形可见，缺字体时可能出现方框。

@@ -1,2 +1,2 @@
 """Local, source-preserving Word template workflow."""
-__version__ = "0.1.0-beta.4"
+__version__ = "0.1.0"

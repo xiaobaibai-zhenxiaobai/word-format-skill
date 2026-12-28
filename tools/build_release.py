@@ -22,14 +22,19 @@ RELEASE.md
 SECURITY.md
 SKILL.md
 agents/openai.yaml
+examples/extended_demo.py
+examples/focus_demo.py
 examples/fraction.mml
 examples/make_demo.py
 examples/math_probe.py
 examples/revision.json
 examples/roles.json
 examples/table-flags.json
+references/advanced.md
 references/coverage.md
 references/delivery.md
+references/focus.md
+references/pairs.md
 references/mathinput.md
 references/native.md
 references/profiles.md
@@ -50,8 +55,13 @@ scripts/wordskill/folio.py
 scripts/wordskill/libreoffice.py
 scripts/wordskill/uno_worker.py
 scripts/wordskill/engine.py
+scripts/wordskill/focus.py
+scripts/wordskill/selected_tables.py
+scripts/wordskill/selected_options.py
+scripts/wordskill/selected_text.py
 scripts/wordskill/layout.py
 scripts/wordskill/mathinput.py
+scripts/wordskill/number_labels.py
 scripts/wordskill/native/__init__.py
 scripts/wordskill/native/bibliography.py
 scripts/wordskill/native/captions.py
@@ -64,6 +74,8 @@ scripts/wordskill/native/sections.py
 scripts/wordskill/native/tables.py
 scripts/wordskill/native/xmlops.py
 scripts/wordskill/package.py
+scripts/wordskill/pairs.py
+scripts/wordskill/portability.py
 scripts/wordskill/proof.py
 scripts/wordskill/render_word.ps1
 scripts/wordskill/report.py
@@ -81,6 +93,8 @@ tests/test_coverage.py
 tests/test_delivery.py
 tests/test_final_review.py
 tests/test_finish.py
+tests/test_focus.py
+tests/test_extended.py
 tests/test_interop.py
 tests/test_inheritance.py
 tests/test_interactions.py
@@ -90,6 +104,8 @@ tests/test_native_api.py
 tests/test_native_bibliography.py
 tests/test_native_fields.py
 tests/test_native_tables.py
+tests/test_number_labels.py
+tests/test_pairs.py
 tests/test_proof.py
 tests/test_portable.py
 tests/test_reacceptance.py
@@ -100,6 +116,8 @@ tests/test_styles.py
 tests/test_worker.py
 tests/test_workflow.py
 tools/build_release.py
+tools/check_extended.py
+tools/check_rounds.py
 tools/feedback.py
 """.split())
 

@@ -124,9 +124,11 @@ def settings(parts):
     return {s.get(W+'styleId'):s for s in F.parse(parts['word/styles.xml']).findall(W+'style')}
 
 class Sequence:
-    """Chapter-aware numbering, with a local SEQ series for manually numbered chapters."""
-    def __init__(self,parts,root,separator="-"):
+    """Use a separate SEQ counter for each combination of kind and chapter."""
+    def __init__(self,parts,root,separator="-",*,fixed_chapters=None):
         self.separator=separator
+        self.confirmed=fixed_chapters or {}
+        self.fixed=False
         self.styles=settings(parts)
         self.bm_id=1+max([int(b.get(W+'id')) for b in root.iter(W+'bookmarkStart')
                           if b.get(W+'id','').isdecimal()]+[0])
@@ -136,7 +138,7 @@ class Sequence:
         self.counts=Counter()
         self.chapters_seen=set()
 
-    def boundary(self,p,role):
+    def boundary(self,p,role,index=None):
         if role=='back':
             self.active=False
         if role!='h1':return
@@ -155,8 +157,21 @@ class Sequence:
         self.chapter=(int(m[2]) if m and m.re is CHAPTER_PREFIX else
                       chinese_num(m[1] or m[2]) if m else self.chapter+1)
         self.active=bool(self.chapter>0 and (m or self.dynamic) and self.chapter not in self.chapters_seen)
+        self.fixed=str(index) in self.confirmed
+        if self.fixed and not (self.active and self.dynamic and self.confirmed[str(index)]==self.chapter):
+            raise ValueError('fixed_chapters 与自动编号的一级标题或当前章号不符，请复核原段 '+str(index))
         self.chapters_seen.add(self.chapter)
         self.counts.clear()
+
+    def review_prefix(self,p,index,emit,module):
+        # An explicit literal survives a refresh even if the heading moves.
+        # Recheck the saved markup, not positional approvals from an old plan.
+        if self.dynamic and self.active:
+            code=instr(p)
+            if (re.search(r'\bSEQ\s+Th(?:Table|Fig|Eq)C[0-9]+\b',code,re.I)
+                    and not re.search(r'\bSTYLEREF\b',code,re.I)):
+                issue(emit,module+'.fixed_chapter',index,p,self.chapter,'check chapter prefix',
+                      '待复核','章号前缀为固定数字。移动或增删章节后请核对前缀、章内序号和正文引用。')
 
     def number(self,kind,i,example=None):
         alias='Th'+kind
@@ -165,12 +180,13 @@ class Sequence:
         self.names.add(name.lower())
         ident=self.bm_id; self.bm_id+=1
         elems=[new('bookmarkStart',id=ident,name=name)]
-        if self.dynamic:
-            elems+=field(r'STYLEREF 1 \s',self.chapter,example)
-            command='SEQ '+alias+r' \* ARABIC \s 1'
+        # Writer 24.2 imports STYLEREF \s as heading text and ignores SEQ \s 1
+        # for restarts. Numeric STYLEREF and chapter-local counters work in both.
+        if self.dynamic and not self.fixed:
+            elems+=field(r'STYLEREF 1 \n \t \* ARABIC',self.chapter,example)
         else:
             elems.append(literal(str(self.chapter),example))
-            command='SEQ '+alias+'C'+str(self.chapter)+r' \* ARABIC'
+        command='SEQ '+alias+'C'+str(self.chapter)+r' \* ARABIC'
         elems.append(literal(self.separator,example))
         elems+=field(command,self.counts[kind],example)
         elems.append(new('bookmarkEnd',id=ident))

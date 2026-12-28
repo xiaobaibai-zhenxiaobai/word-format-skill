@@ -16,7 +16,8 @@ LEADERS = {"none", "dot", "hyphen", "underscore", "heavy", "middleDot"}
 TC_ORDER = ("cnfStyle tcW gridSpan hMerge vMerge tcBorders shd noWrap tcMar textDirection "
             "tcFitText vAlign hideMark headers cellIns cellDel cellMerge tcPrChange")
 ORDER = {tag: {W+k:i for i,k in enumerate(keys.split())}
-         for tag,keys in dict(EDGES, tcPr=TC_ORDER).items()}
+         for tag,keys in dict(EDGES, tcPr=TC_ORDER, tcMar="top left bottom right",
+                              tblCellMar="top left bottom right").items()}
 
 
 def _number(v, scale, low, high):

@@ -4,13 +4,60 @@ from . import attributes as attr, layout
 from .package import W, parse
 from .roles import LOCKED
 from .stylevalues import STYLE_KEYS
+from .focus import KEYS as FOCUS_KEYS
 
 SIGNALS = {"highlight":"highlight", "strike":"strike", "dstrike":"double_strike", "vanish":"hidden",
            "vertAlign":"vertical_position", "shd":"run_shading"}
 DOCUMENT = {"doc_grid", "mirror_margins"}
 DISCOVERY = set(SIGNALS.values()) | {"table_style"}
-CATALOG = dict(writable=sorted(STYLE_KEYS - attr.CJK.keys()), page=sorted(layout.PAGE_KEYS),
+CATALOG = dict(writable=sorted(STYLE_KEYS - attr.CJK.keys()), page=sorted(layout.PAGE_KEYS), focus=sorted(FOCUS_KEYS),
                read_only=sorted(DOCUMENT | attr.CJK.keys()), discovery_only=sorted(DISCOVERY))
+
+
+_STANDARD_PROPERTIES = {
+    "Font": {
+        "Bold":"bold", "Italic":"italic", "NameAscii":"font_latin",
+        "NameFarEast":"font_east_asia", "NameOther":"font_high_ansi",
+        "Scaling":"scale_pct", "Size":"size_pt", "Spacing":"char_spacing_pt",
+        "TextColor":"color", "Underline":"underline",
+    },
+    "ParagraphFormat": {
+        "Alignment":"align", "Borders":"paragraph_borders",
+        "CharacterUnitFirstLineIndent":"first_line_chars",
+        "CharacterUnitLeftIndent":"left_chars", "CharacterUnitRightIndent":"right_chars",
+        "FirstLineIndent":"first_line_pt", "KeepTogether":"keep_lines", "KeepWithNext":"keep_next",
+        "LeftIndent":"left_pt", "LineSpacing":"line_pt line_multiple", "LineSpacingRule":"line_rule",
+        "LineUnitAfter":"after_lines", "LineUnitBefore":"before_lines",
+        "PageBreakBefore":"page_break_before", "RightIndent":"right_pt",
+        "Shading":"paragraph_shading", "SpaceAfter":"after_pt", "SpaceBefore":"before_pt",
+        "TabStops":"tab_stops", "WidowControl":"widow_control",
+    },
+    "PageSetup": {
+        "BottomMargin":"bottom_mm", "FooterDistance":"footer_mm", "Gutter":"gutter_mm",
+        "HeaderDistance":"header_mm", "LeftMargin":"left_mm", "Orientation":"orientation",
+        "PageHeight":"height_mm", "PageWidth":"width_mm", "RightMargin":"right_mm",
+        "TopMargin":"top_mm",
+    },
+    "Cell": {"Borders":"cell_borders", "Shading":"cell_shading", "VerticalAlignment":"cell_vertical_align"},
+}
+
+
+def public_index():
+    """Map familiar Word names to rule keys. Scopes have different permissions."""
+    from .focus import WORD_PROPERTIES
+    entries={}
+    counts={scope:len(CATALOG[scope]) for scope in ("writable","page","focus")}
+    for group,items in _STANDARD_PROPERTIES.items():
+        for name,keys in items.items():
+            scope="page" if group=="PageSetup" else "writable"
+            entries[group+"."+name]=dict(scope=scope,keys=keys.split())
+    for name,(key,*mode) in WORD_PROPERTIES.items():
+        entry=dict(scope="focus",keys=[key])
+        if mode:
+            entry["mode"]=mode[0]
+        entries[name]=entry
+    return dict(parameter_counts=dict(counts,total=sum(counts.values())),
+                word_properties=entries,focus_word_properties=WORD_PROPERTIES)
 
 
 def required(raw):

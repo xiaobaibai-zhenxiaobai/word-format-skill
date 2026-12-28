@@ -63,7 +63,7 @@ def run(parts,root,rows,options,emit):
     from ..styles import Styles
     cascade = Styles(parts)
     apply=options.get('apply') is True
-    seq=Sequence(parts,root,options.get('separator','-'))
+    seq=Sequence(parts,root,options.get('separator','-'),fixed_chapters=options.get('fixed_chapters'))
     defaults=F.parse(parts['word/styles.xml']).find(W+'docDefaults/'+W+'pPrDefault/'+W+'pPr') if 'word/styles.xml' in parts else None
     targets={}; old=defaultdict(list); count=0
     allow_unwrap=options.get('unwrap_display') is True
@@ -84,7 +84,7 @@ def run(parts,root,rows,options,emit):
     for i,p,role,_ in rows:
         if role=='h1':chapter=i
         elif role=='back':chapter=None
-        seq.boundary(p,role)
+        seq.boundary(p,role,i)
         if role!='equation':
             if role in ('image','inline','body') and next(p.iter(M+'oMath'),None) is not None and not txt(p):
                 issue(emit,'equations.unclassified',i,p,'无独立编号','明确独立公式后指定 equation 角色')
@@ -110,6 +110,7 @@ def run(parts,root,rows,options,emit):
         simple=simple_formula(p,allow_unwrap)
         bm=None
         if already:
+            seq.review_prefix(p,i,emit,'equations')
             names=[b.get(W+'name','') for b in p.iter(W+'bookmarkStart') if b.get(W+'name','').startswith('ThEq')]
             if len(names)==1:bm=names[0]
         allowed=chapter not in blocked and not native

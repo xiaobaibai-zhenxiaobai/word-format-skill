@@ -1,5 +1,24 @@
 # 属性覆盖与局部排版 · Property coverage
 
+`catalog.focus` 中有 21 个选区参数，`focus_word_properties` 映射到 24 个 Word 属性入口。详见[首批 18 项](focus.md)和[扩展 6 项](advanced.md)。不要把角色检测的线索计作已验证属性。The catalog lists 21 selection parameters for 24 Word properties. Standard discovery signals remain informational.
+
+## 按属性名查规则 · Look up a Word property
+
+`capabilities` 的 `parameter_counts` 对可写规则键分别计数。共 65 个键，其中角色与单元格 34 个，页面几何 10 个，独立选区 21 个。`word_properties` 给出 67 个对应的 Word 属性入口，按名称查询 `scope`、`keys` 和可选的 `mode`。原有 `focus_word_properties` 仍可用。
+
+In `capabilities`, `parameter_counts` lists 34 role and cell keys, 10 page geometry keys and 21 selection keys. Use `word_properties` to map 67 named properties to `scope`, `keys` and an optional `mode`. The counts exclude read-only checks, discovery signals and native operations. They describe the controls implemented here. They do not imply coverage of every value, every scope or every viewer.
+
+| Word | 规则及范围 / Rule and scope |
+| --- | --- |
+| `ParagraphFormat.LineSpacing` | 根据行距规则选 `line_pt` 或 `line_multiple`。Use points or multiples according to the spacing rule. |
+| `Cell.Borders` | `cell_borders` 在选定单元格角色中使用。Use the cell role workflow. |
+| `Cell.RightPadding` | `cell_padding_right_pt` 只作用于定位文件指定的物理格。Use a document-bound cell. |
+| `PageSetup.PageHeight` | `height_mm` 走页面几何流程，显式启用。Opt in to page layout. |
+| `PageSetup.VerticalAlignment` | `page_vertical_align` 走独立节选区，检查整节。Use an explicit section. |
+| `Font.DoubleStrikeThrough` | `strike_mode` 的值取 `double`。Select the double mode for the specified text. |
+
+角色与页面对应 43 个入口，行距占两个规则键。选区对应 24 个入口，三组互斥效果各共用一个键。只读项、风险提示和六个原生专项另列。所列映射说明相应功能可从何处设置，不能据此推断任意文档、属性值和设备都支持。
+
 ## 先确认检查范围
 
 运行 `python scripts/main.py capabilities` 查看当前版本的可写样式、需单独授权的页面几何参数、只读设置、仅提示项和六个原生专项。清单按工具的规则键计数，不能换算成 Word 全部属性的覆盖率。普通 `inspect` 在 `inspection.json` 中显示相同的 catalog、模板特征 inventory 和段落证据。旧版模板库可以继续使用，要获得新增证据请从原模板学习到**新版本目录**。

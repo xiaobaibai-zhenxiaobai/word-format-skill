@@ -1,5 +1,34 @@
 # 更新记录 · Changelog
 
+## v0.1.0 · 本地正式包，尚未公开发布 / Local release build, unpublished
+
+- 新增 65 个可写键与 67 个属性入口的机器可读映射。区分目录的物理位置、目标页与印刷页码，标明未核验序号。补充分节对齐、行号延续及样式校对提示。
+- Added a machine-readable mapping of 65 writable keys to 67 Word properties. Separated physical TOC positions, body pages and printed labels. Added diagnostics for unverified entries, section layout, line numbering and proofing.
+
+包含下方 Beta 5 本地试验版的全部改进。公开的 Beta 4 用户可以直接在新目录安装本版，保留旧模板库。用新版本目录学习需要新增证据的模板。
+
+This build includes the local Beta 5 work below. Users of the public Beta 4 can install in a new folder and keep the original library. Learn fresh profile versions to collect the new evidence.
+
+- 增加[六项控制](references/advanced.md)。支持字符边框、分别自动计算段前与段后间距、单段跳过行号、整节垂直对齐及自定义样式校对开关。增加使用位置确认、复原测试及中英文复查建议。
+- Added character borders, automatic spacing before and after, suppression of line numbers, section vertical alignment and style proofing. The new example checks three passes and an explicit reset.
+- 加强下划线线型、空格、样式和分节边界保护。对慢启动的 Writer 和慢退出的 Word 增加有时限的等待与退出核验。保留超时诊断。
+- Protected underline patterns, spaces, style usage and section boundaries. Added bounded waits for slow Writer startup and delayed Word shutdown with diagnostics.
+
+- 修复 Writer 把一级标题文字带入图表、公式号和引用的问题。每章每类对象使用独立的自动序列。新增编号与正文引用读回核验。对英文冒号标题可明确确认固定前缀，保留章内自动编号并提示复核。
+- Prevented Writer from inserting heading text into new chapter-based labels. Each chapter and object type has its own native sequence. Compare bookmarks and REF results with the checked DOCX. A document-bound fixed prefix is available for headings ending in a colon.
+
+## v0.1.0-beta.5 · 本地试验，未公开发布 / Local milestone, unpublished
+
+- 识别华文行楷、全角日文字体名等中日韩别名，减少 Word 与 PDF 字体名称不同引起的误报。华文楷体与楷体、MS Gothic 与 MS PGothic 等不同字体仍分开检查。Linux 校样失败时提示最后执行的步骤。
+- Recognize localized Chinese, Japanese and Korean font names, including STXingkai and full-width Japanese names. Keep distinct families such as MS Gothic and MS PGothic separate. Report the last recorded step if a Writer proof fails.
+- 保护跨段批注、书签和域中间的选区。保存前复核授权边界，拦截多余的单元格写入。核验时拒绝交付根目录中的多份 Word 或 PDF。Word 启动异常时报告待核对的隐藏实例。
+- Protected blocks inside multi-paragraph ranges. Checked for unrelated table edits and ambiguous extra Word or PDF files. Added diagnostics for delayed Word automation startup.
+
+- 选区绑定本稿摘要。增加八项字符效果与八项内边距控制，复用表格专项的重复表头、跨页断行。支持预检、学习、修订、差异、限定参数写入和保存后复核。详见[选区规则](references/focus.md)。
+- 新增 [Word 与 PDF 配套交付](references/pairs.md)、清单核验和跨排版引擎对比。检查 PDF 字体嵌入、疑似字体替代和多字同形风险。保留未解决项，禁止把待复核稿标成通过。
+- Added [document-bound selections](references/focus.md) for 18 Word properties, including two existing row controls. Learn, revise and recheck 15 parameters without reformatting entire roles.
+- Added [paired proofs and comparison](references/pairs.md). Verify matching files, page evidence, font embedding and possible missing glyphs. A draft keeps its original verdict. The examples and integration tests use generated documents only.
+
 ## [v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) · 2026-12-26 · 预发布版 / Pre-release
 
 [下载 ZIP · Download](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip) · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) · [中文安装](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.md) · [English setup](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.en.md) · [使用示例 · Examples](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/references/delivery.md)

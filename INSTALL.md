@@ -1,8 +1,10 @@
-# 安装和升级 · v0.1.0-beta.4
+# 安装和升级 · v0.1.0
 
 [English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
 
-下载 [Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip) 和 [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt)，在新目录中校验安装。为保持与验收版本逐字节一致，附件内文档保留了候选版标记和旧版下载链接。当前安装说明见[主分支](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/INSTALL.md)。安装后运行 `python scripts/main.py --check-env`，参见[跨平台指南](references/portable.md)。
+本说明用于**v0.1.0 本地正式包，尚未公开发布**。请将收到的 ZIP 与同批 `SHA256SUMS.txt` 放入新目录，不要混用旧版校验文件。安装后运行 `--version` 和 `--check-env`。参见[选区示例](references/focus.md)与[双文件交付](references/pairs.md)。
+
+早期本地试作包可能与本版同名。请保留原件并在独立目录验证同批摘要。安装后再运行 `python scripts/main.py capabilities`，核对 `parameter_counts.total` 为 65，且包含 `word_properties`。请使用虚拟环境中的 Python。
 
 ## 先选安装方式
 
@@ -15,12 +17,12 @@
 
 ## Windows PowerShell
 
-1. 将收到的 `word-format-skill-v0.1.0-beta.4.zip` 和 `SHA256SUMS.txt` 放入一个新文件夹，在该文件夹打开 PowerShell。确认来源可信。校验值可识别传输损坏，不能单独证明发送者身份。
+1. 将收到的 `word-format-skill-v0.1.0.zip` 和 `SHA256SUMS.txt` 放入一个新文件夹，在该文件夹打开 PowerShell。确认来源可信。校验值可识别传输损坏，不能单独证明发送者身份。
 2. 先运行 `py -3.11 --version`。已装 Python 3.12 可以把下方的 `py -3.11` 换成 `py -3.12`。没有 py 启动器时先用 `python --version` 确认版本，再用 `python`。
 3. 按顺序执行，每步成功后再继续。如果已有源码目录，直接在含 `SKILL.md` 的目录从创建虚拟环境那行开始。
 
 ~~~powershell
-$zip = ".\word-format-skill-v0.1.0-beta.4.zip"
+$zip = ".\word-format-skill-v0.1.0.zip"
 $expected = ((Get-Content -LiteralPath .\SHA256SUMS.txt -TotalCount 1) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw "ZIP checksum mismatch" }
 if (Test-Path -LiteralPath .\word-format-skill) { throw "Choose an empty folder" }
@@ -32,7 +34,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe scripts/main.py --version
 ~~~
 
-最后应看到 `No broken requirements found.` 和 `0.1.0-beta.4`。不需要激活虚拟环境，也不需要修改系统执行策略。接着运行[中文合成示例](README.md)。初检有 11 处预设差异，处理后应显示“范围内通过”。只装核心依赖时可先用 `.\.venv\Scripts\python.exe scripts/main.py --help` 检查入口。
+最后应看到 `No broken requirements found.` 和 `0.1.0`。不需要激活虚拟环境，也不需要修改系统执行策略。接着运行[中文合成示例](README.md)。初检有 11 处预设差异，处理后应显示“范围内通过”。只装核心依赖时可先用 `.\.venv\Scripts\python.exe scripts/main.py --help` 检查入口。
 
 ## macOS 和 Linux
 
@@ -40,7 +42,7 @@ py -3.11 -m venv .venv
 
 ~~~sh
 python3 --version
-python3 -m zipfile -e word-format-skill-v0.1.0-beta.4.zip .
+python3 -m zipfile -e word-format-skill-v0.1.0.zip .
 cd word-format-skill
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-full.txt
@@ -77,3 +79,5 @@ python3 -m venv .venv
 - 使用 Codex 时先备份现有技能并移出扫描位置，再放入新技能目录。若要回退，恢复旧目录并重新选择其解释器。不要把两个版本的文件混合覆盖。
 - 结构变更后的段号和表号可能变化，旧计划只作参考。重新检查映射后再写入。卸载时先确认私有稿件、输出和模板库另有保存，再移走对应技能目录和专用环境。
 - 遇到安装失败请参见[排查表](KNOWN_ISSUES.md)和[反馈步骤](FEEDBACK.md)。
+
+安装完整依赖后，`python examples/focus_demo.py demo-selection` 可生成两份合成稿及其选区。Windows 用 `python tools/check_rounds.py --renderer word --trusted --out rounds-word` 连续渲染三轮。Linux 把 `word` 改为 `libreoffice`，必要时用 `--uno-python` 指定配套解释器。另行核实字体与 Writer、Math 组件。包内不含字体、Office 软件或第三方依赖包。

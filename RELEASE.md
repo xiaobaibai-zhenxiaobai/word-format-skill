@@ -1,5 +1,13 @@
 # Local source archive checklist
 
+## v0.1.0 · 本地正式包，尚未发布 / Local release build, unpublished
+
+Keep the ZIP and checksum in a new version-specific directory. Check the version and the exact digest before opening or installing. The local Beta 5 trial was never distributed as a public release. The v0.1.0 build includes those changes plus the [six additional controls](references/advanced.md). Test the reset and both rendered deliveries. Check the edit boundaries, scope, fields, page labels and proofing settings in the target applications. Keep every manual-review result in the acceptance notes.
+
+使用独立目录保存同批 ZIP 和校验值。先检查版本与摘要。对三轮文件和反向规则逐项验收，核实编辑边界、页码、校样与应用中的校对选项。保留所有待复核结论。
+
+Run the full test suite, the [selection workflow](references/focus.md) and [paired delivery checks](references/pairs.md) from clean ZIP installations. Verify the two target renderers independently. Record the checksum and review unresolved items in the bilingual reports. Keep manuscripts, PDFs and local evidence outside the archive. A successful build does not publish a release.
+
 **[Word Format Skill v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4)** · 预发布版 / Pre-release · 2026-12-26
 
 使用发布标签和相同压缩环境复现附件。为保证验收包逐字节不变，包内说明保留候选状态和历史链接。当前说明见主分支。
@@ -22,7 +30,8 @@ Run from the project root with Python 3.11 or later. Use a new output path outsi
 
 ~~~powershell
 python -m unittest discover -s tests -v
-python tools/build_release.py ../word-format-skill-v0.1.0-beta.4.zip
+New-Item -ItemType Directory -Path ../release-local
+python tools/build_release.py ../release-local/word-format-skill-v0.1.0.zip
 ~~~
 
 The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.0-beta.4 tag and use the same compression runtime. The main branch includes documentation updates made after the release.

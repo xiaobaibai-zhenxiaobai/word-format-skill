@@ -83,6 +83,8 @@ def scope(args,profile,digest=None):
         for key in storage.NATIVE:
             plan.setdefault(key,{})
     native.validate(plan)
+    if not bound and any("fixed_chapters" in options for options in plan.values()):
+        raise ValueError("fixed_chapters 仅限绑定当前文档的计划 / Use a document-bound plan for fixed_chapters.")
     if args.enable_native and not any(o.get("apply") for o in plan.values()):
         raise ValueError("--enable-native 需要至少一个明确设置 apply 为 true 的原生专项")
     if args.layout and not profile["pages"]:
@@ -196,6 +198,8 @@ def process(args):
     rules_hash = ""
     if args.profile:
         profile,_,rules_hash = storage.load_bundle(args.profile)
+        if profile.get("focus") and not (profile["roles"] or profile["pages"] or profile["native"]):
+            raise ValueError("此模板仅有选区规则 / Use --focus with a bound focus-map.json")
     if not args.profile and not args.native and not args.all_checks:
         raise ValueError("请给出 --profile、--native 或 --all-checks")
     opts = scope(args,profile,digest)

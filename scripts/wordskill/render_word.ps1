@@ -133,11 +133,29 @@ Add-Type -Name ProofWindow -Namespace WordSkill -MemberDefinition @'
 public static extern uint GetWindowThreadProcessId(System.IntPtr window, out uint process);
 '@
 $prior = @(Get-Process -Name WINWORD -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+$activationStarted = [DateTime]::UtcNow
 $word = $null
 $doc = $null
 $privateInstance = $false
 try {
-    $word = New-Object -ComObject Word.Application
+    try {
+        $word = New-Object -ComObject Word.Application
+    } catch {
+        # A delayed COM server can outlive a failed activation. A PID observed
+        # in that time window is not proof of ownership. Never quit it here.
+        $activationError = $_
+        try {
+            $candidates = @(Get-Process -Name WINWORD -ErrorAction SilentlyContinue | Where-Object {
+                $_.Id -notin $prior -and $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId -and
+                $_.StartTime.ToUniversalTime() -ge $activationStarted -and $_.MainWindowHandle -eq 0
+            } | ForEach-Object { @{pid=$_.Id;created=$_.StartTime.ToFileTimeUtc()} })
+            if ($candidates.Count -gt 0) {
+                @{candidates=$candidates} | ConvertTo-Json -Depth 4 |
+                    Set-Content -LiteralPath (Join-Path $dir "activation.json") -Encoding UTF8
+            }
+        } catch { }
+        throw $activationError
+    }
     if ($word.Visible -or $word.UserControl -or $word.Documents.Count -ne 0) {
         throw "Expected a new, hidden, empty Word instance."
     }

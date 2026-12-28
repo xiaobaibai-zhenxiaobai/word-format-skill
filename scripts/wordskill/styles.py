@@ -248,6 +248,7 @@ class Styles:
         self._r = {}
         defaults = styles.find(W + "docDefaults")
         self.default_pp = styles.find(f"{W}docDefaults/{W}pPrDefault/{W}pPr")
+        self.default_rp = styles.find(f"{W}docDefaults/{W}rPrDefault/{W}rPr")
         if defaults is not None:
             _paragraph(defaults.find(f"{W}pPrDefault/{W}pPr"), self._p, "docDefaults")
             _run(defaults.find(f"{W}rPrDefault/{W}rPr"), self._r, "docDefaults", self._themes)

@@ -198,10 +198,34 @@ def _object_risks(page, shape, *, compare, collect_fonts, clips=None):
     return images,outside,unreadable,fonts,overlap,max(len(horizontal),len(vertical))>=2
 
 
+def _sample_glyph(raster,box,bounds,value,buckets,np):
+    # A missing CJK font can give perfectly extractable Unicode for identical
+    # .notdef squares. Keep only a per-page monochrome signature in memory.
+    left,bottom,right,top = bounds
+    l,b,r,t = box
+    h,w = raster.shape[:2]
+    if not (right>left and top>bottom and left<=l<r<=right and bottom<=b<t<=top):
+        return
+    x,x2 = (round((u-left)*w/(right-left)) for u in (l,r))
+    y,y2 = (round((top-u)*h/(top-bottom)) for u in (t,b))
+    if not (4<=x2-x<=96 and 4<=y2-y<=96):
+        return
+    tile = raster[y:y2,x:x2].mean(axis=2)<190
+    yy,xx = np.nonzero(tile)
+    if len(xx)<4:
+        return
+    tile = tile[yy.min():yy.max()+1,xx.min():xx.max()+1]
+    if min(tile.shape)<4 or tile.all():
+        return
+    signature = (tile.shape,np.packbits(tile).tobytes())
+    buckets.setdefault(signature,set()).add(value)
+
+
 def _inspect(page, compare=False, *, collect_fonts=False):
     """Page-local data only. Skip location heuristics for rotated pages."""
-    pdf, _ = _libraries()
+    pdf, np = _libraries()
     raster = _raster(page)
+    glyphs = {}
     left, bottom, right, top = page.get_bbox()
     w, h = page.get_size()
     rotated = bool(page.get_rotation())
@@ -228,6 +252,8 @@ def _inspect(page, compare=False, *, collect_fonts=False):
                 continue
             if not (r > l and t > b):
                 continue
+            if not compare and not rotated and i<10000 and (0x3400<=value<=0x9fff or 0x20000<=value<=0x323af):
+                _sample_glyph(raster,(l,b,r,t),(left,bottom,right,top),value,glyphs,np)
             if l < left - 1 or b < bottom - 1 or r > right + 1 or t > top + 1:
                 out += 1
             x, y = (l+r)/2 - left, top - (b+t)/2
@@ -269,6 +295,7 @@ def _inspect(page, compare=False, *, collect_fonts=False):
                 candidate = (int(line),center/w,y/h)
     return dict(size=(w,h), raster=raster, text=text, points=points, fonts=fonts,
                 contents=contents,raw_lines=raw_lines,
+                identical_glyphs=max((len(v) for v in glyphs.values()),default=0),
                 footer_number=footer_number, folio_candidate=candidate,
                 clips=clips,toc_columns=_toc_columns(groups,w),
                 lines=lines, out=out, images=images, unreadable=unreadable, overlap=overlap, grid=grid,
@@ -353,6 +380,9 @@ def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=(), toc_state
                 records.append(_record("visual-qa", "VIS."+code, f"第 {page_no} 页",
                                        status, actual, expected, detail, page=page_no))
             observed.update(data["fonts"])
+            if data.get("identical_glyphs",0)>=6:
+                flag("glyphs",data["identical_glyphs"],"< 6",
+                     "多个不同汉字显示为相同图形，疑似缺字。请对照原文、实际字体和本页校样。")
             text, rows, images = data["text"], data["lines"], data["images"]
             if data["footer_number"]:
                 rows = rows[:-1]
@@ -556,7 +586,7 @@ def _preflight(parts, root):
             raise ValueError("文档可能含外部数据或宏调用域，禁止自动打开。")
 
 
-def _word_exited(pid, created, wait_ms=15000):
+def _word_exited(pid, created, wait_ms=120000):
     """Read-only process handle. PID reuse must not implicate another session."""
     import ctypes as ct
     from ctypes import wintypes as win
@@ -587,6 +617,17 @@ def _exit_detail(work):
             return ""
         return f"未确认本次 Word 已退出，PID {pid}，创建时间 FILETIME {created}。请核对实例和打开的文档，未强制关闭 Word。"
     except (OSError, ValueError, KeyError, TypeError):
+        try:
+            data=json.loads((work/"activation.json").read_text(encoding="utf-8-sig"))
+            suspects=[(int(v["pid"]),int(v["created"])) for v in data["candidates"][:8]]
+            live=[f"PID {pid} (FILETIME {stamp})" for pid,stamp in suspects
+                  if pid>0 and stamp>0 and not _word_exited(pid,stamp,wait_ms=0)]
+            if live:
+                return ("启动阶段发现新隐藏实例 "+", ".join(live)+
+                        "。归属未确认，未关闭。请核对进程和文档，避免连续重试。"
+                        " Word activation failed. Inspect these unconfirmed processes before retrying.")
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
         return "未取得可靠的 Word 实例记录，请检查是否有残留进程。"
 
 
@@ -663,6 +704,12 @@ def _word_job(src, output, fmt, delivery=None):
         state = json.loads((work / "state.json").read_text(encoding="utf-8-sig"))
         if delivery is not None:
             delivery.update(toc_lines=state["tocLines"],positions=state["positions"],tables=state["tables"])
+            from . import number_labels
+            if number_labels.capture(root):
+                # Word saved and reopened this private, field-refreshed copy.
+                # Never merge the rewritten package into the user's document.
+                _,refreshed,_=read_package(source_copy)
+                delivery["number_readings"]=number_labels.capture(refreshed)
         if source_copy.suffix == ".docx":
             from .package import W
             # Word numbers tables in its main story. Do not assume identity
@@ -700,6 +747,8 @@ def render_word(src: Path, out_pdf: Path, *, delivery=None) -> list[dict]:
     rows,_=classify(root,Styles(parts))
     state={}
     findings=_word_job(src,out_pdf,"pdf",state)
+    from . import number_labels
+    number_labels.check(root,state,findings)
     positions={v["paragraph"]:(v["objectPage"],v["sourcePage"]) for v in state["positions"]}
     findings.extend(source_checks(root,positions))
     findings.extend(refreshed_labels(root,rows,state["toc_lines"])[0])

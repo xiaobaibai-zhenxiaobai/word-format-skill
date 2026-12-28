@@ -126,6 +126,53 @@ TEXT = {
     "确认是标题而非正文数量":"Verify the number is a heading label","核实年度或编号":"Check year or heading number",
 }
 DETAIL = {
+    "对照题注与公式的编号书签、章号和正文引用，分别查看两端核验状态。":
+        "Compare numbered bookmarks, chapter prefixes and cross-references. Check the verification status in each renderer.",
+    "章号前缀为固定数字。移动或增删章节后请核对前缀、章内序号和正文引用。":
+        "The chapter prefix is fixed. Check prefixes, sequences and references after moving, adding or removing chapters.",
+    "核对编号书签和正文引用。若与编辑器读回值不同，请检查章节、编号域及引用后重新出样。":
+        "Compare caption and equation numbers and their references with the editor readings. Check chapters, fields and links before exporting again.",
+    "下列节的行号设置与前一节不同。Writer 可能把行号延续到其他节，请核对分节处两侧的页边。":
+        "Line numbering changes at each listed section. Writer may continue numbering across sections. Inspect the margins on both sides of each break.",
+    "请逐节核对页面垂直对齐。Writer 可能将内容排到页顶，页数相同也会发生偏移。":
+        "Review vertical alignment in each listed section. Writer may place content at the top even if the page count matches.",
+    "文档使用了关闭校对的自定义样式。请在目标编辑器中核对拼写和语法设置，PDF 无法验证。":
+        "A custom style with proofing disabled is in use. Check spelling and grammar settings in the target editor. A PDF cannot verify them.",
+    "核对 PDF 文字对象的字体嵌入，转曲、图片与受限字体需另查。":
+        "Checked font embedding for PDF text objects. Check outlines, images and restricted fonts separately.",
+    "按普通文字的样式和主题核对字体族，别名或转曲可能影响结果，局部替代需目视确认。":
+        "Compared font families from ordinary text, styles and themes. Check aliases, outlines and local substitutions visually.",
+    "存在未解析的样式或字体，核对原稿与校样。":"Unresolved style or font. Check against the source.",
+    "原稿有东亚文字，校样未提取到对应文字，请确认字形。":
+        "East Asian text is present in the source but was not extracted from the PDF. Check the glyphs.",
+    "复核浮动对象、固定高度、分栏或固定行距，实际显示依赖字体与排版环境。":
+        "Inspect floating objects, fixed heights, columns and exact spacing in the target application.",
+    "任一环境的校样有待处理项目时，先复核原报告。":"Review any open findings in both reports.",
+    "单独核对正文印刷页码。物理位置变化可能不影响页码。完整差异和未核验序号见 comparison.json。":
+        "Compare printed target page labels separately. Physical page shifts may leave labels unchanged. See comparison.json for all changes and unverified indices.",
+    "按记录顺序核对目录页码、表格起止页或图表来源所在页。":
+        "Check TOC labels, table pages or source placement by record index.",
+    "对比两份 PDF 中实际读取的字体名，复核别名、替代字体及部分字形。":
+        "Compare PDF font names, aliases, substitutions and individual glyphs.",
+    "分页差异会影响页码和目录，请以交付环境为准。":
+        "Pagination affects printed labels and the TOC. Use the intended delivery environment.",
+    "多个不同汉字显示为相同图形，疑似缺字。请对照原文、实际字体和本页校样。":
+        "Distinct Han characters share one raster shape. Check this page for missing glyphs against the source and installed fonts.",
+    "保留原边框。请核对文字选区、边框线型、颜色、宽度和间距。":
+        "Kept the original border. Check the selection, border pattern, color, width and spacing.",
+    "保留原段距。请核对段落保护、样式继承和自动段距设置。":
+        "Kept the original paragraph spacing. Check protection, style inheritance and automatic spacing.",
+    "保留行号设置。请核对本节是否启用了行号、段落保护和继承来源。":
+        "Kept line numbering unchanged. Check that this section numbers its lines, then check protection and inheritance.",
+    "保留页面对齐。请核对分节方式、相邻连续节、文字方向和分栏。":
+        "Kept page alignment unchanged. Check section breaks, adjacent continuous sections, text direction and columns.",
+    "保留校对设置。请核对样式继承、所有使用位置和局部覆盖。":
+        "Kept proofing unchanged. Check style inheritance, every use of the style and local overrides.",
+    "保留表格。请核对保护范围、网格、边距单位、条件样式和行设置。":
+        "Kept the table setting. Check protection, grid, padding units, conditional styles and row settings.",
+    "混合格式、特殊结构或缺少可见线型，保留原样":
+        "Preserved a mixed or protected selection, unsupported markup or missing visible underline.",
+    "已按选区写入并重读":"Applied within the selected range and checked after reopening.",
     "模板无可用段落样本，请补充正文或确认映射。页面核对不代表正文样式已核验。":"No usable paragraph samples. Review the mapping or add body examples. Page checks do not cover body styles.",
     "已读取内容控件中的目录条目，正文段号保持不变。":"Read TOC entries within a content control without renumbering the body.",
     "已同步排版引擎刷新后的页码。":"Synchronized page labels from the refreshed contents.",

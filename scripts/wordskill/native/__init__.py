@@ -12,8 +12,8 @@ MODULES={m.__name__.split('.')[-1]:m for m in
 KEYS={
     'numbering':'mode include_unnumbered bind_heading language suffix',
     'sections':'break_before sections notes',
-    'captions':'separator move targets',
-    'equations':'separator targets unwrap_display number_unlabelled',
+    'captions':'separator move targets fixed_chapters',
+    'equations':'separator targets unwrap_display number_unlabelled fixed_chapters',
     'tables':'mode tables',
     'bibliography':'native ascii punctuation paragraphs spans exclude_spans order style'
 }
@@ -110,6 +110,13 @@ def validate(options):
             if 'exclude_spans' in opt:native_refs.normalize_selection([],opt['exclude_spans'])
         else:
             require(opt.get('separator','-') in ('-','.'),'章内编号分隔符仅支持 - 或 .')
+            if 'fixed_chapters' in opt:
+                fixed=opt['fixed_chapters']
+                require(isinstance(fixed,dict) and fixed and all(
+                    isinstance(k,str) and re.fullmatch('[1-9][0-9]{0,8}',k)
+                    and type(v)==int and 1<=v<=999 for k,v in fixed.items())
+                    and len(set(fixed.values()))==len(fixed),
+                    'fixed_chapters 需要一级标题段号和互不重复的正整数章号')
             indices(opt.get('move',[]),'move')
             obj=opt.get('targets',{})
             require(isinstance(obj,dict) and all(isinstance(k,str) and re.fullmatch('[1-9][0-9]*:.+',k) and type(v)==int and v>0 for k,v in obj.items()),'targets 键为 段号:原提及，值为目标段号')
@@ -148,6 +155,10 @@ def run(parts,root,rows,options,apply=False):
     validate(options)
     records=[]
     rows=list(rows)
+    for opts in options.values():
+        if 'fixed_chapters' in opts:
+            headings={str(i) for i,_,role,_ in rows if role=='h1'}
+            require(set(opts['fixed_chapters'])<=headings,'fixed_chapters 须对应本稿一级标题段号')
     locked=False
     if apply is True and any(opt.get('apply') for opt in options.values()):
         locked=any(next(root.iter(W+tag),None) is not None for tag in
@@ -184,8 +195,8 @@ def recheck(options,changes):
     plan=deepcopy(options)
     for opt in plan.values():
         opt['apply']=False
-    for name,keys in (('sections',('break_before',)),('captions',('move','targets')),
-                      ('equations',('targets',)),('bibliography',('native','paragraphs','spans','exclude_spans'))):
+    for name,keys in (('sections',('break_before',)),('captions',('move','targets','fixed_chapters')),
+                      ('equations',('targets','fixed_chapters')),('bibliography',('native','paragraphs','spans','exclude_spans'))):
         for key in keys:plan.get(name,{}).pop(key,None)
     tbl=plan.get('tables',{})
     if tbl.get('mode')=='three_line':

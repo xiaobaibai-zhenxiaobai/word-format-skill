@@ -1,4 +1,4 @@
 interface:
   display_name: "Word 模板排版与验收"
-  short_description: "提取 Word 模板，核对目录、图片、跨页表格、来源和最终校样"
+  short_description: "学习 Word 模板，按选区排版，核验原生目录、跨页表格与 PDF 校样"
   default_prompt: "使用 $word-format-skill 先运行版本和环境检查，分别检查目标稿和模板，按授权修改独立副本。用实际命令验收最终稿，说明校样证据、待复核和未实测项。"

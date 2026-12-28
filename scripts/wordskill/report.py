@@ -112,6 +112,12 @@ def coverage_panel(info,en):
                     hidden="隐藏文字", table_style="表格样式", vertical_position="上下标", run_shading="字符底纹")
     def label(key):
         return key if en or key not in names_zh else names_zh[key]+" ("+key+")"
+    names_zh.update(strike_mode="删除线模式", script_mode="上下标", caps_mode="大小写显示",
+                    text_shading="文字底纹", underline_color="下划线颜色",
+                    allow_break_across_pages="允许跨页断行",header_rows="重复表头行数")
+    for prefix,owner in (("table","表级"),("cell","格级")):
+        for k,side in zip(("top","bottom","left","right"),"上下左右"):
+            names_zh[f"{prefix}_padding_{k}_pt"] = owner+side+"内边距"
     rows = "".join("<dt>"+names[int(en)]+"</dt><dd>"+escape(", ".join(map(label,info[k])) or "—")+"</dd>"
                    for k,names in labels.items())
     return f"<h2>{title}</h2><dl>{rows}</dl><p>{note}</p>"

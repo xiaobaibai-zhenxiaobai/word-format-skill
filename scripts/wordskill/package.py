@@ -159,6 +159,11 @@ def guard(before, after, original, result, structural, *, preserve_text=False):
 
 def write_package(path, parts, root):
     parts[MAIN] = xml(root)
+    write_parts(path,parts)
+
+
+def write_parts(path,parts):
+    """Allow a styles-only edit to preserve the main story byte for byte."""
     with ZipFile(path, "x", ZIP_DEFLATED) as z:
         for k, data in parts.items():
             z.writestr(k, data)

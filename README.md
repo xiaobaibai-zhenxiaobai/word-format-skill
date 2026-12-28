@@ -1,10 +1,26 @@
 # Word Format Skill · Word 模板排版与校样
 
-[English](README.en.md) · **[下载 Beta 4 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/word-format-skill-v0.1.0-beta.4.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0-beta.4/SHA256SUMS.txt) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [试跑示例](#先看一次完整流程)
+[English](README.en.md) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [局部排版示例](references/focus.md) · [双文件交付](references/pairs.md)
 
 **给一份 Word 范文，找出稿件和模板的差别，再只改你指定的部分。** 可以只改第一张表的表头底色，也可以把整篇论文的多级标题、图表题注、公式编号、跨页续表和文献引用连起来。工具保留原稿，另存 DOCX，重新打开副本逐项复查，并生成可搜索的中英文报告。
 
-**[v0.1.0-beta.4 预发布版](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4)**　让 Word 或 Linux 上的 LibreOffice 更新目录，导出真实 PDF，再逐项核对正文页码。新增 `finish`，把插图裁切、图表来源分离、短表跨页和目录页码错误放进同一次交付检查。
+**v0.1.0 · 本地正式包，尚未公开发布。** 本版支持精确选区、Word 和 PDF 配套交付与跨环境核验。已公开的 [Beta 4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) 没有这些新命令。
+
+## 只改一个数字，如何确认周围都没动
+
+- **题注和公式按章核号。** 两章各两张表，第二章从“表 2-1”开始。交付前核对 Word 保存后的编号或 Writer 导出时读到的书签和正文引用，识别标题文字混入章号、旧域连续计数等差异。英文标题带冒号时可按需[确认数字前缀](references/native.md)。
+
+- **8 项字符效果。** 只把 H2O 中的 2 设成下标，保留旁边的文字和强调。单删线与双删线、上下标、全部大写与小型大写分别切换。单独设置字符纯色底纹，也可以只改下划线颜色，保留原有线型。
+- **10 项表格设置。** 分开设置表格默认的上、下、左、右内边距和单个物理格的四边覆盖。分清继承与明确的零值。还可以把重复表头行数、允许跨页断行存进模板，每次用当前稿件的选区定位。
+- **6 项精细控制。** 为一个术语加边框、分别打开自动段前和段后间距、在已编号的节中跳过某段行号，或把指定节的内容垂直居中。关闭自定义样式的拼写与语法检查前，先核对所有受影响的段落。[试跑六项示例](references/advanced.md)。
+- **一份 Word 配一份 PDF。** 对可信副本运行 `finish --deliver --render --trusted --strict`。即使没有改动，也会同时得到 `formatted.docx`、`proof.pdf`、中英文检查报告、分页记录和交付清单。`verify-pair` 检查文件是否被替换，并保留原结论。
+- **同稿跨平台核验。** `compat` 对比同一份最终 DOCX 在 Word 和 Linux LibreOffice 中的页数、逐页画面、文字位置、字体、目录、表格和来源页。单端通过只覆盖该环境，手机和 WPS 需另测。
+
+先运行 `python examples/focus_demo.py demo-selection`，再按[选区示例](references/focus.md)试用首批 18 项。另用 `python tools/check_extended.py --out trial-structure` 检查新增的 6 项。合计 24 个 Word 属性入口使用 21 个选区参数，其中三对字符效果互斥，两项行设置复用已有表格专项。原有的 34 项可写样式参数和 10 项页面参数仍独立使用。
+
+想核对某项设置时，运行 `python scripts/main.py capabilities`，按 Word 属性名查 `word_properties`。本版有 **65 个可写规则键，对应 67 个 Word 属性入口**。例如，同一个行距入口按磅值或倍数分别设置，单删线与双删线则共用一个互斥参数。不同入口的取值和适用范围见[覆盖说明](references/coverage.md)。
+
+同一份稿子换软件后，整页前移也可能保留原来的印刷页码。`compat` 现在把目录所在页、正文实际位置和印刷页码分别列出，另列证据不足的条目。校样还会提示分节居中、跨节行号和样式校对风险。
 
 [目录实测](#页码排得齐为什么还是错的) · [看修改前后](#修改前后对比) · [只改表头的例子](#只改表头的底色和垂直对齐) · [六个 Word 原生专项](#六个-word-原生专项) · [在 Codex 里使用](#在-codex-里可以这样说) · [跨平台指南](references/portable.md)
 
@@ -14,7 +30,7 @@
 
 | 直接导出，保留旧页码 | 更新索引并核对正文后 |
 | --- | --- |
-| [![16 条目录均指向第 1 页](docs/showcase/toc-before.png)](docs/showcase/toc-before.png) | [![同一稿件的目录更新为第 2 至 5 页](docs/showcase/toc-after.png)](docs/showcase/toc-after.png) |
+| [![16 条目录均指向第 1 页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-before.png)](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-before.png) | [![同一稿件的目录更新为第 2 至 5 页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-after.png)](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/blob/main/docs/showcase/toc-after.png) |
 
 ## 从模板到可交付的 Word 和 PDF
 
@@ -24,7 +40,7 @@
 - **复杂模板。** 追溯基础样式，区分封面字段、评语、签字区与正文数据表。遇到连续的多级数字标题时，`inspect` 可给出绑定本稿的 `suggested-map.json`。确认后再用 `--map`，避免把表单当成正文样式来源，或让文献样式覆盖附录。
 - **可核对的交付记录。** `TOC.native` 查目录域，`TOC.refresh` 查刷新前后的标题和缓存，`TOC.pages` 对照 PDF 目录、正文标题和印刷页码。`pagination.json` 记录每项的核验依据、物理页和文件摘要。只扫描 PDF 无法证明目录目标正确。
 
-**同一真实报告，分别连续排版三轮。** Windows Word 得到 33 页，Linux LibreOffice 得到 34 页。两端各有 **46/46** 条目录与本机正文相符，其中 3 项的印刷页码因环境而异。三轮修改数均为 **54 → 0 → 0**，每个环境内的三份 DOCX 逐字节相同。校样仍查出留白，Linux 还提示封面拆页及空白页。交付前应以目标软件为准。
+**Beta 4 基线，同一真实报告分别连续排版三轮。** Windows Word 得到 33 页，Linux LibreOffice 得到 34 页。两端各有 **46/46** 条目录与本机正文相符，其中 3 项的印刷页码因环境而异。三轮修改数均为 **54 → 0 → 0**，每个环境内的三份 DOCX 逐字节相同。校样仍查出留白，Linux 还提示封面拆页及空白页。交付前应以目标软件为准。
 
 ### 用可信副本试一次
 
@@ -104,10 +120,11 @@ python scripts/main.py apply draft.docx --profile library/report/v3 --cells 1:1 
 
 | 范围 | 如何使用 |
 | --- | --- |
+| 21 项选区参数 | 用 `--focus` 定位 24 个 Word 属性入口，包括文字、段落、表格、单元格、行、节及样式校对 |
 | 34 项可写样式 | 在字号、字体、缩进、行距等基础上，新增段落底纹、段落边框、制表位、单元格底纹、单元格边框、单元格垂直对齐。只改指定边，保留其他边和无关制表位 |
 | 10 项页面参数 | 用 `--layout` 单独启用页面尺寸和边距等设置。先确认多节文档的对应关系 |
 | 10 项只读设置 | 检查中文与西文、数字间距，对齐网格、右缩进调整、行首行尾禁则、西文换行、标点溢出和压缩，以及分节网格、镜像页边距。保留原值，不自动插入空格 |
-| 7 类检测提示 | 标出突出显示、删除线、双删除线、隐藏、上下标、字符底纹和表格样式引用，交给用户判断 |
+| 7 类常规检查提示 | 标出突出显示、删除线、双删除线、隐藏、上下标、字符底纹和表格样式引用，交给用户判断 |
 
 在 `coverage.json` 中，`measured_by_role` 记录实际比较过的属性，包括不符合项。`excluded_by_role` 记录范围外的属性。`unverified` 标明证据不足，`missing_required` 单列缺证据的必查项。旧模板库可继续用，要采集新增证据请从原模板学习到新版本目录。
 
@@ -175,7 +192,7 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 > 比较同一份报告在办公室和家里导出的两份 PDF，列出分页、字体或文字位置发生变化的页码。
 
 <details>
-<summary>按任务查找全部 15 个命令</summary>
+<summary>按任务查找全部 17 个命令</summary>
 
 | 任务 | 命令 |
 | --- | --- |
@@ -187,6 +204,7 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 | 填写表单、插入可编辑公式 | `fill` · `math` |
 | 用 Windows 桌面 Word 转换可信旧式 DOC、导出校样 | `convert` · `render` |
 | 逐页检查、比较两份 PDF | `scan` · `compare` |
+| 复核双文件交付、比较两个引擎 | `verify-pair` · `compat` |
 
 </details>
 

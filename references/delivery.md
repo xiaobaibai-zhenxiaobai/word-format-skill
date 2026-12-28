@@ -1,5 +1,7 @@
 # 目录、插图和表格交付检查 · Delivery checks
 
+请求可编辑 Word 和固定版面 PDF 时，用[双文件交付与复核](pairs.md)。该流程要求可信渲染并保留原检查结论。For a DOCX and its PDF, follow [paired delivery and verification](pairs.md).
+
 ## 先做只读检查
 
 使用 Python 3.11 或更高版本，以下从项目根目录运行，每次用新的输出目录。不要在未知来源的输入上启用桌面 Word。所有模板、映射、报告和校样只保存在本地。

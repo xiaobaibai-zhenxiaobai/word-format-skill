@@ -65,7 +65,7 @@ def safe_move(p,typ,obj,roles):
 
 def run(parts,root,rows,options,emit):
     apply=options.get('apply') is True
-    seq=Sequence(parts,root,options.get('separator','-'))
+    seq=Sequence(parts,root,options.get('separator','-'),fixed_chapters=options.get('fixed_chapters'))
     moving=options.get('move',[])
     roles={p:role for _,p,role,_ in rows}
     if (not isinstance(moving,list) or any(type(x)!=int for x in moving) or
@@ -86,7 +86,7 @@ def run(parts,root,rows,options,emit):
     for i,p,role,style in rows:
         if role=='h1':chapter=i
         elif role=='back':chapter=None
-        seq.boundary(p,role)
+        seq.boundary(p,role,i)
         if role not in ('figure','table') or continuation(raw(p).lstrip()):continue
         count+=1
         text=raw(p)
@@ -133,6 +133,7 @@ def run(parts,root,rows,options,emit):
         already=re.search(r'\bSEQ\s+',instr(p),re.I)
         bookmark=None
         if already:
+            seq.review_prefix(p,i,emit,'captions')
             found=[bm.get(W+'name','') for bm in p.iter(W+'bookmarkStart') if bm.get(W+'name','').startswith('Th'+typ)]
             if len(found)==1:bookmark=found[0]
             state='通过' if present==want else '待复核'

@@ -168,9 +168,31 @@ def learn(view, name, version, kind, selection=None):
 
 
 def override(profile, patch):
-    allowed = {"roles","required","pages","native","note"}
+    allowed = {"roles","required","pages","native","focus","note"}
     if not isinstance(patch,dict) or set(patch)-allowed:
-        raise ValueError("规则补丁仅允许 roles、required、pages、native 和 note")
+        raise ValueError("规则补丁仅允许 roles、required、pages、native、focus 和 note")
+    if "focus" in patch:
+        from .focus import KEYS as FOCUS_KEYS
+        if not isinstance(patch["focus"],dict) or not patch["focus"]:
+            raise ValueError("focus 应为对象 / Expected focus object")
+        for name,props in patch["focus"].items():
+            if props is None:
+                profile.setdefault("focus",{}).pop(name,None)
+            elif isinstance(props,dict):
+                if not props or props.keys()-FOCUS_KEYS:
+                    raise ValueError("选区属性为空或未定义 / Invalid focus keys")
+                for key,value in props.items():
+                    rule = profile.setdefault("focus",{}).setdefault(name,{})
+                    if value is None:
+                        rule.pop(key,None)
+                    else:
+                        rule[key] = value
+                if not profile.get("focus",{}).get(name):
+                    profile.get("focus",{}).pop(name,None)
+            else:
+                raise ValueError("选区规则应为对象 / Expected focus rule")
+        if not profile.get("focus"):
+            profile.pop("focus",None)
     if not isinstance(patch.get("roles",{}),dict):
         raise ValueError("roles 应为对象")
     for role, props in patch.get("roles",{}).items():
@@ -225,6 +247,13 @@ def validate_profile(p):
         from .coverage import validate_inventory
         validate_inventory(p["inventory"])
     validate(p["native"])
+    if any("fixed_chapters" in options for options in p["native"].values()):
+        raise ValueError("fixed_chapters 不可存入通用模板 / Keep fixed_chapters in a document-bound native plan.")
+    if "focus" in p:
+        if p["roles"] or p["pages"] or p["required"] or p["native"]:
+            raise ValueError("选区规则不能混用整稿规则 / Focus rules require a standalone profile")
+        from .focus import validate as check_focus
+        check_focus(p["focus"])
 
 
 def save(folder, profile, evidence):
@@ -261,8 +290,8 @@ def load_bundle(path):
 
 def diff(left,right):
     def flatten(p):
-        return {"/".join((g,r,k)):v for g in ("roles","pages")
-                for r,d in p[g].items() for k,v in d.items()} | {
+        return {"/".join((g,r,k)):v for g in ("roles","pages","focus")
+                for r,d in p.get(g,{}).items() for k,v in d.items()} | {
                     "native/"+r:v for r,v in p["native"].items()} | {
                     "conflicts/"+c["role"]+"/"+c["attribute"]:c["values"]
                     for c in p["conflicts"]} | {"required":p["required"],"kind":p["kind"],
