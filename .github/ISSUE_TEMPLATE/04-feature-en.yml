@@ -16,7 +16,9 @@ body:
         - "Scoped edits, mixed formatting or content integrity"
         - "Native operations or interactions"
         - "Form filling or math conversion"
-        - "Word proofing, interruption recovery or PDF checks"
+        - "Word or Writer proofs, interruption recovery or PDF checks"
+        - "Targeted selections, property scope or style proofing"
+        - "Paired delivery, manifest checks or cross-renderer comparison"
         - "Reports, language or numbering conventions"
         - "Documentation or other"
     validations:

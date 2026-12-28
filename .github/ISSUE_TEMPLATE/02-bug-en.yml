@@ -16,7 +16,9 @@ body:
         - "Scoped edits, mixed formatting or content integrity"
         - "Native operations or interactions"
         - "Form filling or math conversion"
-        - "Word proofing, interruption recovery or PDF checks"
+        - "Word or Writer proofs, interruption recovery or PDF checks"
+        - "Targeted selections, property scope or style proofing"
+        - "Paired delivery, manifest checks or cross-renderer comparison"
         - "Reports, language or numbering conventions"
         - "Documentation or other"
     validations:
@@ -26,7 +28,7 @@ body:
     attributes:
       label: "Tool version"
       description: "Use python scripts/main.py --version. If setup failed, give the archive version or write unknown."
-      placeholder: "0.1.0-beta.4"
+      placeholder: "0.1.0"
     validations:
       required: true
   - type: input

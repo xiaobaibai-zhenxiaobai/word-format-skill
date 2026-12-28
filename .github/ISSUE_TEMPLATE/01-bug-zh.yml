@@ -16,7 +16,9 @@ body:
         - "局部修改、混合格式或内容完整性"
         - "原生专项或多项联动"
         - "表单或公式转换"
-        - "Word 校样、中断恢复或 PDF 检查"
+        - "Word 或 Writer 校样、中断恢复或 PDF 检查"
+        - "局部选区、属性范围或样式校对"
+        - "双文件交付、清单校验或跨环境对比"
         - "报告、语言或编号习惯"
         - "文档或其他"
     validations:
@@ -26,7 +28,7 @@ body:
     attributes:
       label: "工具版本"
       description: "填写 python scripts/main.py --version 的结果。安装失败时填 ZIP 版本或未知。"
-      placeholder: "0.1.0-beta.4"
+      placeholder: "0.1.0"
     validations:
       required: true
   - type: input

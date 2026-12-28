@@ -2,9 +2,15 @@
 
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-This is the **local v0.1.0 release build, pending public release**. Use the supplied ZIP and its matching `SHA256SUMS.txt` in a new folder. The previous public version has a different checksum. After setup, check `--version` and `--check-env`. See the [selection walkthrough](references/focus.md) and [paired proofs](references/pairs.md).
+**[Download v0.1.0 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/word-format-skill-v0.1.0.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/SHA256SUMS.txt) · [Stable release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0)
 
-An early local experiment may have the same filename and version. Keep it separate and use the checksum for this build. After installation, run `python scripts/main.py capabilities` with the virtual environment interpreter. Check that `parameter_counts.total` equals 65 and that `word_properties` is present.
+Use the versioned release asset and its checksum in a new directory. GitHub’s automatic source archives have different checksums. The tested ZIP keeps the original “pending public release” wording. Use this page for the current version and digest.
+
+~~~text
+559b3e8d728bb7ce1ebf11ea3391cd077cbb877d2705c36b709e433819cc3842  word-format-skill-v0.1.0.zip
+~~~
+
+In the installed environment run `python scripts/main.py --version`, `python scripts/main.py --check-env` and `python scripts/main.py capabilities`. Expect `0.1.0`, `parameter_counts.total` of 65 and the `word_properties` mapping. [Selection example](references/focus.md) · [Paired proofs](references/pairs.md)
 
 ## Choose a setup
 

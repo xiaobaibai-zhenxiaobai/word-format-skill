@@ -2,9 +2,15 @@
 
 [English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
 
-本说明用于**v0.1.0 本地正式包，尚未公开发布**。请将收到的 ZIP 与同批 `SHA256SUMS.txt` 放入新目录，不要混用旧版校验文件。安装后运行 `--version` 和 `--check-env`。参见[选区示例](references/focus.md)与[双文件交付](references/pairs.md)。
+**[下载 v0.1.0 正式版 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/word-format-skill-v0.1.0.zip)** · [同批 SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/SHA256SUMS.txt) · [正式发布页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0)
 
-早期本地试作包可能与本版同名。请保留原件并在独立目录验证同批摘要。安装后再运行 `python scripts/main.py capabilities`，核对 `parameter_counts.total` 为 65，且包含 `word_properties`。请使用虚拟环境中的 Python。
+使用带版本号的附件。请将 ZIP 和同批校验文件放进一个新目录。GitHub 自带的源代码归档有不同的摘要。验收包保留打包时的“尚未公开发布”说明。请以本页的版本与摘要为准。
+
+~~~text
+559b3e8d728bb7ce1ebf11ea3391cd077cbb877d2705c36b709e433819cc3842  word-format-skill-v0.1.0.zip
+~~~
+
+安装后在虚拟环境中运行 `python scripts/main.py --version`、`python scripts/main.py --check-env` 和 `python scripts/main.py capabilities`。版本应为 `0.1.0`，`parameter_counts.total` 为 65，并提供 `word_properties`。[选区示例](references/focus.md) · [双文件交付](references/pairs.md)
 
 ## 先选安装方式
 
