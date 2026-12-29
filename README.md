@@ -1,42 +1,97 @@
-# Word Format Skill · Word 模板排版与校样
+# Word Format Skill
 
-[English](README.en.md) · [安装与升级](INSTALL.md) · [更新记录](CHANGELOG.md) · [局部排版示例](references/focus.md) · [双文件交付](references/pairs.md)
+**让 Word 稿件跟着范文排版，只改指定内容，交付可编辑文档和配套 PDF 校样。**
 
-**给一份 Word 范文，找出稿件和模板的差别，再只改你指定的部分。** 可以只改第一张表的表头底色，也可以把整篇论文的多级标题、图表题注、公式编号、跨页续表和文献引用连起来。工具保留原稿，另存 DOCX，重新打开副本逐项复查，并生成可搜索的中英文报告。
+[English](README.en.md)　·　**[下载 v0.1.1 正式版 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1.zip)**　·　[SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/SHA256SUMS.txt)　·　[安装教程](INSTALL.md)　·　[更新记录](CHANGELOG.md)
 
-**v0.1.1 · 本地候选包，尚未发布。** 上一公开版本为 [v0.1.0](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0)。请按本包内的[安装说明](INSTALL.md)核对版本。
+给一份 DOCX 或 DOTX 范文，先看目标稿哪里没达标，再决定改哪些地方。可以只把 H2O 里的 2 设成下标，也可以统一整篇论文的多级标题、分节页码、图表题注、公式编号、跨页续表和参考文献跳转。所有写入都另存副本，改后重开检查。能在本机用命令行独立运行，也能作为 Codex 技能使用。
 
-## 题注改了，正文里的“见表 1”也会跟着变吗？
+| 你想完成的事 | 从这里开始 |
+| --- | --- |
+| 拿到学校或公司的模板，想知道稿件差在哪 | [学习模板和只读检查](#先看一次完整流程) · [样式继承与冲突](references/styles.md) |
+| 只改选中的字、段落、表格或一节 | [选区示例](references/focus.md) · [六项精细控制](references/advanced.md) · [属性清单](references/coverage.md) |
+| 处理长文档中的编号、引用、公式和表格 | [六个 Word 原生专项](#六个-word-原生专项) · [查看实测对照图](#修改前后对比) |
+| 准备提交、打印，或发给手机读者 | [目录页码核验](#页码排得齐为什么还是错的) · [Word 和 PDF 配套交付](#交付一份可以复核的定稿) · [跨平台检查](references/pairs.md) |
 
-以“表 1 试验结果”为例。确认章号和题注后，工具可以把它转换为“表 1-1 试验结果”，并将正文“见表 1”中的数字绑定为 Word 引用域。像“表 1 为本次实验的汇总数据”这样的说明句按正文处理。出现重号、范围引用或旧号找不到目标时，工具保留待确认的提及并在报告中标出。复查时同时核对原句、编号书签和编辑器刷新后的值。像“表 1–3”“式（1）至（3）”这样的范围保留原文供复核。单数形式的“表 1-3”按章内号识别。
+**v0.1.1 正式版**　[版本说明](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.1) · 65 个可写规则键，对应 67 个 Word 属性入口 · 17 个命令 · 中英文 HTML 和 JSON 报告 · [MIT](LICENSE)
 
-- **先确定改哪里。** `inspect` 给出可选的标题映射、受保护的前置段范围、候选正文样本和六项专项的对象数。`guidance.json` 不包含段落原文。空模板会提示缺少样本。混合字号、程序代码和强调部分按各自风险处理。
-- **独立检查交付。** `finish` 可承接上一步报告，排查未绑定引用和疑似正文误编号，按 PDF 的标题落点验证简单静态目录页码。显式 `--fit-images` 等比缩小超出版心的独立行内图，`--fix-images` 处理固定行距裁图。
-- **检查真实运行环境。** Linux 自检会尝试加载 UNO。`verify-pair` 分开显示文件完整性、原结论和引用风险。`compat` 对比同一份 DOCX 在 Word 和 Writer 中的分页、编号、位置和字体。检查未完成时报告醒目标记“仅供复核”。
+## 题注改成“表 1-1”，正文也能跟着改吗？
 
-按[原生专项](references/native.md)、[校样检查](references/delivery.md)和[配套交付](references/pairs.md)操作。请保留原稿、计划和各步报告。
+**v0.1.1 会先找出旧编号指向的对象。** 选定题注、确认章号和修改范围后，它能把明确的数字写成 Word 的 `REF` 域。按住 Ctrl 单击引用，就能检查是否跳到了对应题注。遇到重号、未知目标或省略写法，先核对原文。
 
-## 只改一个数字，如何确认周围都没动
+| 稿件里的原句 | 新版怎样处理 |
+| --- | --- |
+| “见表 1。”和“表 1 试验数据” | 题注改成“表 1-1 试验数据”，正文变为“见表 1-1。”，只替换引用中的数字 |
+| “表 1 为本次实验的汇总数据。”下方紧跟表题 | 这句话保留为正文，真正的表题从 1-1 开始 |
+| “见公式（1）至（3）。另见式（2）。” | 保留范围两端并提示复核，能确认的独立引用仍可更新为“式（1-2）” |
+| 代码中有大字号符号，正文中只有数字加粗 | 检查行距和缩进风险，保留代码布局与可安全分离的局部强调 |
 
-- **题注和公式按章核号。** 两章各两张表，第二章从“表 2-1”开始。交付前核对 Word 保存后的编号或 Writer 导出时读到的书签和正文引用，识别标题文字混入章号、旧域连续计数等差异。英文标题带冒号时可按需[确认数字前缀](references/native.md)。
+- **先确认范围。** `inspect` 生成的 `guidance.json` 列出候选标题、前置段落、正文样本和各专项的适用对象，不含段落原文。缺少正文样本时会提示。候选映射需要确认，页面边距和原生专项分别授权。
+- **再核对输出。** `finish` 检查受支持的未绑定引用、误编号的说明句和上一步未解决的项目。`verify-pair` 分开报告文件完整性和引用风险。待复核的校样保留草稿提示。
+- **检查版面。** `--fix-images` 处理固定行距导致的裁图，`--fit-images` 可按比例缩小超宽的独立行内图片。简单静态目录可逐条核对显示页码。跨行编号、图片与表格仍要打开校样复查。
 
-- **8 项字符效果。** 只把 H2O 中的 2 设成下标，保留旁边的文字和强调。单删线与双删线、上下标、全部大写与小型大写分别切换。单独设置字符纯色底纹，也可以只改下划线颜色，保留原有线型。
-- **10 项表格设置。** 分开设置表格默认的上、下、左、右内边距和单个物理格的四边覆盖。分清继承与明确的零值。还可以把重复表头行数、允许跨页断行存进模板，每次用当前稿件的选区定位。
-- **6 项精细控制。** 为一个术语加边框、分别打开自动段前和段后间距、在已编号的节中跳过某段行号，或把指定节的内容垂直居中。关闭自定义样式的拼写与语法检查前，先核对所有受影响的段落。[试跑六项示例](references/advanced.md)。
-- **一份 Word 配一份 PDF。** 对可信副本运行 `finish --deliver --render --trusted --strict`。即使没有改动，也会同时得到 `formatted.docx`、`proof.pdf`、中英文检查报告、分页记录和交付清单。`verify-pair` 检查文件是否被替换，并保留原结论。
-- **同稿跨平台核验。** `compat` 对比同一份最终 DOCX 在 Word 和 Linux LibreOffice 中的页数、逐页画面、文字位置、字体、目录、表格和来源页。单端通过只覆盖该环境，手机和 WPS 需另测。
+[安装并运行](INSTALL.md) · [原生编号与范围](references/native.md) · [校样与交付](references/delivery.md) · [下载可选的 11 组合成复验包](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1-regression-only.zip) · [复验步骤和校验值](RELEASE.md)
 
-先运行 `python examples/focus_demo.py demo-selection`，再按[选区示例](references/focus.md)试用首批 18 项。另用 `python tools/check_extended.py --out trial-structure` 检查新增的 6 项。合计 24 个 Word 属性入口使用 21 个选区参数，其中三对字符效果互斥，两项行设置复用已有表格专项。原有的 34 项可写样式参数和 10 项页面参数仍独立使用。
+## 只改选中的字
 
-想核对某项设置时，运行 `python scripts/main.py capabilities`，按 Word 属性名查 `word_properties`。本版有 **65 个可写规则键，对应 67 个 Word 属性入口**。例如，同一个行距入口按磅值或倍数分别设置，单删线与双删线则共用一个互斥参数。不同入口的取值和适用范围见[覆盖说明](references/coverage.md)。
+下面是同一份合成材料清单在桌面 Word 中导出的两份 PDF。看最后一行，双下划线由黑色变成绿色，线型和文字都保留下来。上方的面积单位和水分子式分别使用 Word 原生上标、下标，正文仍然可以编辑。
 
-同一份稿子换软件后，整页前移也可能保留原来的印刷页码。`compat` 现在把目录所在页、正文实际位置和印刷页码分别列出，另列证据不足的条目。校样还会提示分节居中、跨节行号和样式校对风险。
+![Word 实测。八行分别展示单删线、双删线、上标、下标、全部大写、小型大写、底纹与下划线颜色。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/selection-zh.png)
 
-[目录实测](#页码排得齐为什么还是错的) · [看修改前后](#修改前后对比) · [只改表头的例子](#只改表头的底色和垂直对齐) · [六个 Word 原生专项](#六个-word-原生专项) · [在 Codex 里使用](#在-codex-里可以这样说) · [跨平台指南](references/portable.md)
+模板和稿件可以用不同的段号。先用 `inspect` 分别定位，给对应内容起相同的名字，再用 `--focus` 学习、检查或套用规则。选区记录绑定文件摘要。改稿后要用新副本和它配套的 `result-focus.json`。跨段批注、书签、域和混合格式需要单独核对。
+
+| 改动范围 | 可以指定到哪里 |
+| --- | --- |
+| 8 项字符效果 | 对普通文本切换单、双删除线，上、下标，全部大写、小型大写。单独设置纯色底纹或下划线颜色 |
+| 10 项表格设置 | 四边默认内边距、单个物理格的四边覆盖、重复表头行数和允许跨页断行。保留“继承”和“明确设为零”的区别 |
+| 6 项精细控制 | 字符边框、自动段前、自动段后、指定段免行号、节内垂直对齐和自定义样式关闭校对。修改共享样式前要确认全部使用处 |
+
+这 24 个入口使用 21 个选区参数。三对字符效果互斥，两项行设置复用原生表格功能。样式与页面另有 34 和 10 个可写键。运行 `python scripts/main.py capabilities`，即可按 `word_properties` 查属性对应的键、适用位置和限制。[如何计算覆盖范围](#能改什么如何确认已经查过)
+
+### 先用示例试三轮
+
+按[安装教程](INSTALL.md)装好完整依赖，在项目根目录使用虚拟环境中的 Python。下面第一条命令生成合成范文、初稿和各自的选区文件。第二条独立演练另外六项设置与复原，无需拿自己的稿件试错。
+
+~~~sh
+python examples/focus_demo.py demo-selection
+python tools/check_extended.py --out trial-structure
+~~~
+
+[首批 18 项的完整操作](references/focus.md)涵盖检查、学习、写入和复查，初检应发现 18 处差异。Windows Word 和 Linux Writer 实测连续三轮的修改数均为 **18 → 0 → 0**，六项扩展为 **6 → 0 → 0**，合并样本为 **24 → 0 → 0**。修改数归零后仍需核对实际分页。
+
+## 交付一份可以复核的定稿
+
+对已确认可信的定稿使用 `finish --deliver`。下面两种环境各自读取**同一份、逐字节相同**的 `final.docx`。只用一个环境时，运行对应的两条命令即可。每次选新目录。Windows 需要桌面 Word，Linux 需要 LibreOffice Writer 和匹配的 Python UNO。
+
+~~~sh
+# Windows + desktop Word
+python scripts/main.py finish final.docx --deliver --render --trusted --renderer word --strict --out word-proof
+python scripts/main.py verify-pair word-proof --strict
+
+# Linux + LibreOffice Writer + Python UNO
+python scripts/main.py finish final.docx --deliver --render --trusted --renderer libreoffice --strict --out writer-proof
+python scripts/main.py verify-pair writer-proof --strict
+~~~
+
+把两个完整目录放在一起后，运行 `python scripts/main.py compat word-proof writer-proof --strict --out comparison`，查看页数、文字位置、字体、目录、表头和图表来源的变化。不同版本的文档请先分别确认内容。只有两份 PDF 时可以用 `compare`。
+
+- **给读者**　`formatted.docx` 可继续编辑。`proof.pdf` 固定该环境下的分页，适合复核后发给手机读者或打印。
+- **给校对者**　`report.html` 和 `report.en.html` 可离线搜索。`pagination.json` 记录目录和对象位置，`compatibility.json` 记录风险与未测试环境。
+- **给自动化流程**　`verify-pair` 按 `delivery.json` 核对 10 份文件及关联记录。缺件、替换或多放一份 Word、PDF 都会影响核验。`integrity=verified` 说明文件配套完整，`draft_review_required` 仍要复核。严格模式返回 2 时请查看报告。编辑 Word 后要重新出样。
+
+[交付清单与状态码](references/pairs.md) · [版面检查与修复开关](references/delivery.md) · [已知问题](KNOWN_ISSUES.md)
+
+## 第二章的“表 2-1”，正文里也对得上吗？
+
+这个两章样本每章各有两张表和两条公式。左边是 Linux Writer 读取旧域的结果，章标题文字跑进了引用，序号也接着上一章计数。右边按章、按对象类别新建自动序号，正文引用同步显示为“表2-1”和“式（2-1）”。
+
+![Linux Writer 实测。旧域的表标题-3和式标题-3，与新域的表2-1和式2-1对照。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/chapter-zh.png)
+
+在 `Chapter 1:` 这类标题里，新增的联动章号把冒号留在标题文字中，避免 Writer 把“表 1-1”显示成“表 1:-1”。已有编号域保留。`QA.native_numbers` 比对编号书签、正文 REF 和编辑器读回值。旧列表异常时，先拿改号前的副本重新核对。使用[指定章号前缀](references/native.md)后，如移动章节，按 `QA.fixed_chapter` 提示复查。
 
 ## 页码排得齐，为什么还是错的？
 
-同一份五页合成报告，16 个小节分布在第 2–5 页。直接导出时，目录的右边缘很整齐，却把每一项都标成了第 1 页。用 Beta 4 在 Linux 上刷新原生目录后，16 条页码逐项对上了正文。以下截图取自两个实际导出的 PDF。
+同一份五页合成报告，16 个小节分布在第 2–5 页。直接导出时，目录的右边缘很整齐，却把每一项都标成了第 1 页。在 Beta 4 的实测中，用 Linux Writer 刷新原生目录后，16 条页码逐项对上了正文。以下截图取自两个实际导出的 PDF。
 
 | 直接导出，保留旧页码 | 更新索引并核对正文后 |
 | --- | --- |
@@ -50,7 +105,7 @@
 - **复杂模板。** 追溯基础样式，区分封面字段、评语、签字区与正文数据表。遇到连续的多级数字标题时，`inspect` 可给出绑定本稿的 `suggested-map.json`。确认后再用 `--map`，避免把表单当成正文样式来源，或让文献样式覆盖附录。
 - **可核对的交付记录。** `TOC.native` 查目录域，`TOC.refresh` 查刷新前后的标题和缓存，`TOC.pages` 对照 PDF 目录、正文标题和印刷页码。`pagination.json` 记录每项的核验依据、物理页和文件摘要。只扫描 PDF 无法证明目录目标正确。
 
-**Beta 4 基线，同一真实报告分别连续排版三轮。** Windows Word 得到 33 页，Linux LibreOffice 得到 34 页。两端各有 **46/46** 条目录与本机正文相符，其中 3 项的印刷页码因环境而异。三轮修改数均为 **54 → 0 → 0**，每个环境内的三份 DOCX 逐字节相同。校样仍查出留白，Linux 还提示封面拆页及空白页。交付前应以目标软件为准。
+**同一份真实报告，连续排版三轮。** Windows Word 导出 33 页，Linux Writer 导出 34 页。各自刷新后，两端各有 **46/46** 条目录与本机正文相符，修改数均为 **54 → 0 → 0**。再把同一份 Word 定稿交给两套软件，三条目录对应的正文印刷页码发生变化。请用最终交付软件刷新目录和出样，查看留白、封面拆页与空白页提示。
 
 ### 用可信副本试一次
 
@@ -92,25 +147,25 @@ python scripts/main.py finish draft.docx --require-toc --renderer libreoffice --
 
 本章第一条公式原来手写为（1.9）。按章编号后，公式居中，右侧编号和正文引用同时变为（1.1）。分式、横线和下标仍可在 Word 公式编辑器中修改。
 
-![Word 公式修改前后对比。左侧公式靠左且紧跟手写编号，右侧公式居中，编号靠右，与正文中的式（1.1）一致。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/equation-zh.png)
+![Word 公式修改前后对比。左侧公式靠左且紧跟手写编号，右侧公式居中，编号靠右，与正文中的式（1.1）一致。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/equation-zh.png)
 
 ### 跨页续表
 
 第 2 页以 S05 结束。按校样确认从 S06 起拆表后，第 3 页自动补上“续表 1.1”和四列表头，保留全部十行数据。
 
-![表格跨页前后对比。原稿第 3 页只有数据行，修改后同一批数据上方有续表标题和重复的表头，表格采用三线表样式。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/table-zh.png)
+![表格跨页前后对比。原稿第 3 页只有数据行，修改后同一批数据上方有续表标题和重复的表头，表格采用三线表样式。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/table-zh.png)
 
 ### 参考文献跳转
 
 正文最先引用的《网格布点指南》从第 2 条移到第 1 条，手打的序号变为带链接的上标。在 Windows 版 Word 中，按住 Ctrl 单击上标即可跳到文末对应条目。下图用箭头标出第一条链接的目标。
 
-![参考文献按首引顺序重排，正文中的手打序号 2 改成上标 1，箭头指向第一条文献《网格布点指南》。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/references-zh.png)
+![参考文献按首引顺序重排，正文中的手打序号 2 改成上标 1，箭头指向第一条文献《网格布点指南》。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/references-zh.png)
 
 ### 双语检查报告
 
 下面是[“旧书交换记录”示例](#先看一次完整流程)的离线 HTML 报告节选。初检发现 11 处差异，修改后 28 项在范围内通过。两次都搜索 `style.size_pt`，就能对照标题从 12 磅改为 16 磅、正文从 10 磅改为 12 磅的结果。每次检查都提供中英文两个版本。
 
-![中文初检报告显示标题和正文字号不符，英文复查报告显示两者均达到目标值，所有 28 项检查通过。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/reports-zh.png)
+![中文初检报告显示标题和正文字号不符，英文复查报告显示两者均达到目标值，所有 28 项检查通过。](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/reports-zh.png)
 
 ## 只改表头的底色和垂直对齐
 
@@ -194,6 +249,8 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 已有 PDF 可直接检查。需要从可信文稿生成校样时，`render` 在 Windows 上调用桌面 Word，在临时副本中更新常用域、保存、重开并导出 PDF。**结构检查通过后，提交或打印前仍要在目标软件中核对分页和引用。**
 
 ### 在 Codex 里可以这样说
+
+> 只改我选中的四个字和指定单元格。先让我确认定位，再另存副本。用已确认可信的副本生成 Word 和 PDF，列出未核验的页码和必须人工检查的地方。
 
 > 用 Word Format Skill 对照《论文模板.dotx》检查《初稿.docx》。先列出模板里相互矛盾的要求，再给我一份按段落定位的差异报告，暂时不要改稿。
 
@@ -298,6 +355,18 @@ python scripts/main.py --batch scan proof.pdf --expect-cover-lines --expect-font
 
 ## 开发与分发
 
-**Beta 4 独立验收**　Windows Python 3.11 通过 308 项，WSL Ubuntu 22.04 Python 3.12 通过 306 项，跳过 2 项需要 Office 公式转换样式表的测试。另测 60 条三级目录、跨 4 页的 80 行长表、空目录新建和回存后的目录读取。使用独立输出目录，三轮串接。
+**v0.1.1 实测。** Windows 上 453 项测试通过。WSL Ubuntu 的常规环境通过 451 项，跳过 2 项依赖 Office 公式转换文件的测试。另用同机已有的转换文件补测，两项均通过。安装包不含该文件。
+
+| 验证内容 | 观察结果 |
+| --- | --- |
+| 连续三轮 | 27 组场景分别在桌面 Word 和 Linux Writer 运行。共 162 份校样，570 页。同组同端第二、三轮新增改动为零，DOCX 与首轮逐字节相同。一次性拆表、分节等操作只在首轮执行 |
+| 同一 DOCX 在两端出样 | 74 个原生编号目标和 70 处正文引用读回结果一致。4 组分页不同。27 组兼容性检查中 1 组范围内通过、22 组需复核、4 组未通过，含刻意设置的难例和同一实稿的不同设置 |
+| 24 项属性 | 直接输出和 Word 另存均符合。Writer 24.2 另存 DOCX 后，表格默认左边距和自定义样式免校对发生变化。未经工具修改的对照模板也出现相同变化 |
+
+完整三轮按组统计。Windows 长批次中遇到两次 Word 启动失败，另两次因资源不足暂停。受影响的组从原稿重新执行。真实稿仍有只读网格差异。结果不代表任意文档均可自动交付。
+
+手机、微信、WPS 和 macOS 未实机验证。同一 DOCX 在两种软件中也可能有不同页数、行号与分节位置。以最终交付软件中的人工复核为准。[已知问题](KNOWN_ISSUES.md)
+
+正式 ZIP 保留了验收时的说明文字，包内仍可见“尚未发布”。请以[发布页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.1)和主分支安装说明为准。要重建完全相同的附件，请从 `v0.1.1` 标签和相同压缩环境构建。
 
 完整依赖安装后运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`。测试采用合成文稿。桌面 Word 校样单独验证。发布准备见[构建与署名检查](RELEASE.md)，源码许可见 [MIT](LICENSE)。用户文档、字体、Office 资源和外部依赖未包含在源码包中。

@@ -2,9 +2,15 @@
 
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-This is the **local v0.1.1 candidate, pending public release**. Use the supplied ZIP and its matching `SHA256SUMS.txt` in a new folder. The previous public version has a different checksum. After setup, check `--version` and `--check-env`. See the [selection walkthrough](references/focus.md) and [paired proofs](references/pairs.md).
+**[Download v0.1.1 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/SHA256SUMS.txt) · [Stable release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.1)
 
-An early local experiment may have the same filename and version. Keep it separate and use the checksum for this build. After installation, run `python scripts/main.py capabilities` with the virtual environment interpreter. Check that `parameter_counts.total` equals 65 and that `word_properties` is present.
+Use the versioned release asset and its checksum in a new directory. GitHub’s automatic source archives have different checksums. The tested ZIP keeps the original “pending public release” wording. Use this page for the current version and digest.
+
+~~~text
+d8c040f2b2bf06d796ba3f84210f4279d94663c22bd81dab4b1cc2d57170a683  word-format-skill-v0.1.1.zip
+~~~
+
+In the installed environment run `python scripts/main.py --version`, `python scripts/main.py --check-env` and `python scripts/main.py capabilities`. Expect `0.1.1`, `parameter_counts.total` of 65 and the `word_properties` mapping. [Selection example](references/focus.md) · [Paired proofs](references/pairs.md)
 
 ## Choose a setup
 
@@ -63,8 +69,6 @@ Use trusted local files only. Install LibreOffice Writer, a matching Python UNO 
 
 This example checks an existing TOC. For exit code 2, inspect `linux-proof/report.html`, `proof.pdf` and `pagination.json`. See [creating, refreshing and verifying a TOC](references/delivery.md).
 
-Exit 0 from plain `--check-env` means core imports work. Check `uno_bridge` separately from `linux_writer_on_path`. An explicit interpreter that cannot load UNO causes exit 1. Use only a trusted absolute Python path for the installed Writer build. A virtual environment may lack system UNO. A successful import does not open a document. Test an actual export with a trusted sample. If Python itself cannot load `encodings`, check its standard library and environment before rebuilding the virtual environment.
-
 ## Optional Codex setup
 
 First run the example in the separate CLI setup above. Skip this section for CLI-only use.
@@ -84,3 +88,7 @@ First run the example in the separate CLI setup above. Skip this section for CLI
 - See [troubleshooting](KNOWN_ISSUES.md) or [prepare a local feedback draft](FEEDBACK.md).
 
 After installing the full dependencies, `python examples/focus_demo.py demo-selection` generates two files and their maps. To render a trusted synthetic document three times, run `python tools/check_rounds.py --renderer word --trusted --out rounds-word` on Windows or replace `word` with `libreoffice` for Linux. Set `--uno-python` if needed. Check the actual fonts, Writer and Math components separately. The package contains no fonts, Office software or third-party wheels.
+
+## Check the optional samples
+
+Download the [separate review kit](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1-regression-only.zip) and extract it next to the installed skill. See [both checksums and commands](RELEASE.md). If `--check-env --uno-python` reports `unavailable`, check that the specified interpreter can import `uno`. Then export a proof and inspect the PDF.

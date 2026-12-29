@@ -1,30 +1,20 @@
-# Local source archive checklist
+# 发布与重建 · Release and rebuild
 
-## v0.1.1 · 本地候选包，尚未发布 / Local candidate, unpublished
+## [Word Format Skill v0.1.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.1) · 2026-12-29 · 正式版 / Stable
 
-Keep the ZIP and its checksum together. Start with the [v0.1.0](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0) behavior as a baseline. Retest prose, simple and ambiguous references, mixed formatting, static folios, images and template advice. Check each first result against the source, then feed the outputs back twice. Verify the same DOCX with both renderers for cross-platform comparisons.
+[ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1.zip) · [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/SHA256SUMS.txt) · [安装](INSTALL.md) · [Setup](INSTALL.en.md) · [更新记录 / Changelog](CHANGELOG.md)
 
-使用独立目录保存同批 ZIP 和校验值。先检查版本与摘要。对三轮文件和反向规则逐项验收，核实编辑边界、页码、校样与应用中的校对选项。保留所有待复核结论。
+~~~text
+d8c040f2b2bf06d796ba3f84210f4279d94663c22bd81dab4b1cc2d57170a683  word-format-skill-v0.1.1.zip
+~~~
 
-Run the full test suite, the [selection workflow](references/focus.md) and [paired delivery checks](references/pairs.md) from clean ZIP installations. Verify the two target renderers independently. Record the checksum and review unresolved items in the bilingual reports. Keep manuscripts, PDFs and local evidence outside the archive. A successful build does not publish a release.
+本次发布保留验收通过的 118 个文件与 ZIP 原始字节。包内仍有“尚未发布”的打包时状态，公开说明见主分支。下载带版本号的附件及同批校验文件。GitHub 自动生成的源代码归档还含仓库专用文件，摘要不同。
 
-**[Word Format Skill v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4)** · 预发布版 / Pre-release · 2026-12-26
+The verified asset contains 118 files and keeps its original build-time status text. The current guides live on main. Download the named ZIP with its checksum. GitHub's automatic source archives also contain repository files and have different checksums.
 
-使用发布标签和相同压缩环境复现附件。为保证验收包逐字节不变，包内说明保留候选状态和历史链接。当前说明见主分支。
+从标签 `v0.1.1` 的干净检出目录执行以下操作，使用与发布包一致的压缩环境可重建相同字节。主分支的指南、图片和反馈表单会继续更新。验收时另建环境，检查两套排版引擎、[选区](references/focus.md)、[复原](references/advanced.md)和[双文件交付](references/pairs.md)。保留所有待复核提示，私有稿件和日志不进发行包。
 
-Use the release tag and the same compression runtime for a byte-for-byte rebuild. The verified archive keeps its original candidate wording and older links. The main branch carries the current bilingual guides.
-
-### Beta 2 validation notes · Beta 2 验证说明
-
-Two of the three business cover field categories can now trigger protection. Review the boundary and check isolated numbers near the footer. Look for warning_codes in CLI output and summary.json. Verify the binding of each external native plan. A current map does not validate an old plan. See [examples and migration](references/portable.md).
-
-LibreOffice Writer can export blank equations without its matching Math component even when PDF export reports success. Run the [six-case export probe](references/portable.md#libreoffice-math) and inspect the output. The PDF scanner can flag some paint-order overlaps, rules crossing the crop box and missing requested PDF font names. It cannot certify visibility, table completeness or exact font use. See [known limits](KNOWN_ISSUES.md).
-
-无章商务稿的三类封面字段中有两类即可触发保护。请核实正文起点和页脚附近的独立数字。命令行和 summary.json 可通过 warning_codes 核对风险提示。请使用本稿生成的绑定计划。LibreOffice 缺少配套 Math 组件时，即使 PDF 导出成功也可能丢失公式。交付前请运行公式对照并目视核验。校样工具能提示部分文字遮挡、越界平行线和指定字体缺失风险。请继续人工核对复杂表格、图文遮挡和实际字形。
-
-### Archive checks · 打包检查
-
-**[v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) · Pre-release · 2026-12-26.** Use the [changelog](CHANGELOG.md), [known issues](KNOWN_ISSUES.md), [feedback guide](FEEDBACK.md) and both installation guides ([中文](INSTALL.md), [English](INSTALL.en.md)) when preparing a local candidate.
+Run these steps from a clean checkout of tag `v0.1.1` with the same compression runtime for byte-for-byte reproduction. Use separate environments to check both renderers, selections, resets and paired delivery. Keep review findings visible and keep private documents and logs out of the release. The guides, screenshots and issue forms on main evolve independently of the tag.
 
 Run from the project root with Python 3.11 or later. Use a new output path outside the source directory.
 
@@ -34,9 +24,46 @@ New-Item -ItemType Directory -Path ../release-local
 python tools/build_release.py ../release-local/word-format-skill-v0.1.1.zip
 ~~~
 
-The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.0-beta.4 tag and use the same compression runtime. The main branch includes documentation updates made after the release.
+The builder reads only the explicit FILES inventory, checks for linked paths, scans the UTF-8 text for several patterns such as local paths and credentials, fixes ZIP entry metadata, verifies the contents and prints SHA-256. It does not upload anything. To reproduce the published archive, check out the v0.1.1 tag and use the same compression runtime. The main branch includes documentation updates made after the release.
 
 Place a one-line `SHA256SUMS.txt` next to the ZIP. Use the printed lowercase hexadecimal digest, two spaces and the exact ZIP filename, with an LF line ending. The installation guides expect this pair. Keep test workspaces, local feedback and review logs separate.
+
+## 可选复验包 · Optional review kit
+
+[11 组合成用例 / Download 11 synthetic cases](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1-regression-only.zip) · [单独校验文件 / Kit checksum](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1-regression-only.zip.sha256)
+
+~~~text
+a99e82177e2240171cfff532b64e71a9c13656636e31edc8d8b97915be6dd194  word-format-skill-v0.1.1-regression-only.zip
+~~~
+
+安装技能只需上方主 ZIP 和 `SHA256SUMS.txt`。复验包单独分发，包含合成用例、运行脚本、输入清单和 MIT 许可证。两份 ZIP 各自解压后，`word-format-skill` 与 `review-kit` 是两个并列目录。按[安装说明](INSTALL.md)安装完整依赖。先检查脚本及输入，确认文件可信后再使用 `--trusted`。脚本会核对版本、输入和程序摘要，输出目录必须尚不存在。
+
+For normal installation use only the main ZIP and `SHA256SUMS.txt`. The separate MIT-licensed kit contains synthetic cases, a runner and a file inventory. Extract it beside `word-format-skill` to get a sibling `review-kit` folder. Follow the [full setup](INSTALL.en.md). Review the script and test files before opting into rendering with `--trusted`. Choose a new output directory.
+
+### Linux · LibreOffice Writer
+
+在两个解压目录的上一级运行。必要时用正确的 Python 替换 `/usr/bin/python3`。Run from the parent directory. Replace `/usr/bin/python3` with the trusted interpreter that can import UNO.
+
+~~~bash
+sha256sum -c SHA256SUMS.txt
+sha256sum -c word-format-skill-v0.1.1-regression-only.zip.sha256
+./word-format-skill/.venv/bin/python ./word-format-skill/scripts/main.py --version
+./word-format-skill/.venv/bin/python ./word-format-skill/scripts/main.py --check-env --uno-python /usr/bin/python3
+./word-format-skill/.venv/bin/python -B ./review-kit/run.py --app ./word-format-skill --renderer libreoffice --uno-python /usr/bin/python3 --trusted --out ./probe-writer
+./word-format-skill/.venv/bin/python -B ./review-kit/run.py --check-only ./probe-writer --require-pdf
+~~~
+
+### Windows · Word
+
+~~~powershell
+(Get-FileHash .\word-format-skill-v0.1.1-regression-only.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+& .\word-format-skill\.venv\Scripts\python.exe -B .\review-kit\run.py --app .\word-format-skill --renderer word --trusted --out .\probe-word
+& .\word-format-skill\.venv\Scripts\python.exe -B .\review-kit\run.py --check-only .\probe-word --require-pdf
+~~~
+
+先比较校验值，再运行用例。三轮逐次读取上轮输出。脚本通过表示程序达到了测试预期，包括正确提醒无法安全绑定的范围引用。请查看 `summary.json` 和每份校样。11 组案例只覆盖部分已验证场景，复验真实稿请使用独立副本。
+
+Compare the hash before running the kit. Each pass uses the previous output. A successful run includes correct warnings on deliberately ambiguous cases. Inspect `summary.json` and the proof verdicts. These 11 cases cover a subset of the release checks. For real documents work on separate copies.
 
 ## Attribution review
 
@@ -61,6 +88,6 @@ The source ZIP contains no bundled third-party libraries, converters, binaries, 
 
 ## 本地打包核对
 
-[v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) 于 2026-12-26 作为预发布版公开。复现附件时请使用该标签和相同的压缩运行环境。主分支已更新发布后的说明。源码采用 MIT 许可证，署名为 `Copyright (c) 2026 xiaobaibai-zhenxiaobai`。变更时同步复核 LICENSE、许可摘要、本说明和相关测试。新版本需另行核实贡献来源和必要的上游声明。候选目录仅保留 ZIP 与 SHA256SUMS.txt，验收记录另存。
+本次正式版为 [v0.1.1](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.1)。复现附件请使用该标签和相同的压缩运行环境。源码采用 MIT 许可证，署名为 `Copyright (c) 2026 xiaobaibai-zhenxiaobai`。变更时同步复核 LICENSE、许可摘要、本说明和相关测试。新版本需另行核实贡献来源和必要的上游声明。候选目录仅保留 ZIP 与 SHA256SUMS.txt，验收记录另存。
 
 按清单构建，在独立目录解压安装，运行依赖检查、测试及中英文示例。核对 HTML 与 JSON、校验值和发布说明。清单包含[安全政策](SECURITY.md)，仓库专用的表单只保留在 .github 中。公开前核对敏感信息。启用 GitHub 私密漏洞报告后验证实际入口和通知设置。

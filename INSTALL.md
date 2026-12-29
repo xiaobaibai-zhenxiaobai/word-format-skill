@@ -2,9 +2,15 @@
 
 [English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
 
-本说明用于**v0.1.1 本地候选包，尚未公开发布**。请将收到的 ZIP 与同批 `SHA256SUMS.txt` 放入新目录，不要混用旧版校验文件。安装后运行 `--version` 和 `--check-env`。参见[选区示例](references/focus.md)与[双文件交付](references/pairs.md)。
+**[下载 v0.1.1 正式版 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1.zip)** · [同批 SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/SHA256SUMS.txt) · [正式发布页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.1)
 
-早期本地试作包可能与本版同名。请保留原件并在独立目录验证同批摘要。安装后再运行 `python scripts/main.py capabilities`，核对 `parameter_counts.total` 为 65，且包含 `word_properties`。请使用虚拟环境中的 Python。
+使用带版本号的附件。请将 ZIP 和同批校验文件放进一个新目录。GitHub 自带的源代码归档有不同的摘要。验收包保留打包时的“本地候选包，尚未公开发布”说明。请以本页的版本与摘要为准。
+
+~~~text
+d8c040f2b2bf06d796ba3f84210f4279d94663c22bd81dab4b1cc2d57170a683  word-format-skill-v0.1.1.zip
+~~~
+
+安装后在虚拟环境中运行 `python scripts/main.py --version`、`python scripts/main.py --check-env` 和 `python scripts/main.py capabilities`。版本应为 `0.1.1`，`parameter_counts.total` 为 65，并提供 `word_properties`。[选区示例](references/focus.md) · [双文件交付](references/pairs.md)
 
 ## 先选安装方式
 
@@ -63,8 +69,6 @@ python3 -m venv .venv
 
 此例只检查已有目录。退出码 2 时请打开 `linux-proof/report.html`，核对 `proof.pdf` 和 `pagination.json`。[新建、更新及校验目录](references/delivery.md)。
 
-`--check-env` 退出 0 表示基础依赖可用。单看 `linux_writer_on_path` 不能确认渲染能力。`uno_bridge` 显示 `available` 才表示加载成功。显式指定的解释器不可用时退出 1。请使用 Writer 配套、来源可信、由你控制的 Python 绝对路径。常规虚拟环境可能无法导入系统 UNO。自检不会打开文档，仍须用可信样稿实际导出。若 Python 自身报缺少 `encodings`，先检查该解释器的标准库和环境变量，再重建虚拟环境。
-
 ## 在 Codex 中使用，可选
 
 先在上面独立安装的目录中跑通示例。仅需命令行可跳过此节。
@@ -84,3 +88,7 @@ python3 -m venv .venv
 - 遇到安装失败请参见[排查表](KNOWN_ISSUES.md)和[反馈步骤](FEEDBACK.md)。
 
 安装完整依赖后，`python examples/focus_demo.py demo-selection` 可生成两份合成稿及其选区。Windows 用 `python tools/check_rounds.py --renderer word --trusted --out rounds-word` 连续渲染三轮。Linux 把 `word` 改为 `libreoffice`，必要时用 `--uno-python` 指定配套解释器。另行核实字体与 Writer、Math 组件。包内不含字体、Office 软件或第三方依赖包。
+
+## 用独立测试稿复验
+
+下载本版的[可选测试包](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.1/word-format-skill-v0.1.1-regression-only.zip)，与技能分开解压。先核对[两份校验值和运行方法](RELEASE.md)。如 `--check-env --uno-python` 报告 `unavailable`，先确认指定的 Python 能导入 `uno`。能导入后仍需实际导出并查看 PDF。
