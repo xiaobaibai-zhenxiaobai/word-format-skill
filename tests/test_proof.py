@@ -45,6 +45,26 @@ class ProofTest(unittest.TestCase):
         self.a, self.b = Path(t.name)/"a.pdf", Path(t.name)/"b.pdf"
         write_pdf(self.a, [sample()])
 
+    def test_split_reference_at_line_end_is_a_page_risk(self):
+        for label in ("Figure", "Table", "Equation", "Abb.", "Tabelle", "Figura", "Tableau"):
+            with self.subTest(label=label):
+                write_pdf(self.a,[f"BT /F 12 Tf 330 580 Td (See {label} 5-) Tj -260 -22 Td (1 for details.) Tj ET"])
+                split=[r for r in proof.scan_pdf(self.a) if r["code"]=="VIS.reference_wrap"]
+                self.assertEqual(len(split),1)
+                self.assertEqual((split[0]["page"],split[0]["status"]),(1,"待复核"))
+                self.assertNotIn("details",str(split))
+
+    def test_unrelated_number_or_column_does_not_trigger_wrap(self):
+        for words,dx,dy,line in (("Year 2023-",-260,-22,"2024"),
+                                  ("See Figure 5-1",-260,-22,"1 test"),
+                                  ("See Figure 5-",-260,-98,"1 test"),
+                                  ("See Figure 5-",0,-22,"1 test"),
+                                  ("See Figure 5-",-260,-22,"Next item"),
+                                  ("See Table 5.",-260,-22,"1 test")):
+            with self.subTest(words=words,dx=dx,dy=dy,line=line):
+                write_pdf(self.a,[f"BT /F 12 Tf 330 580 Td ({words}) Tj {dx} {dy} Td ({line}) Tj ET"])
+                self.assertNotIn("VIS.reference_wrap",{r["code"] for r in proof.scan_pdf(self.a)})
+
     def test_punctuation_on_same_baseline_is_not_an_orphan(self):
         write_pdf(self.a,["BT /F 16 Tf 70 90 Td (Finished.) Tj ET"])
         self.assertNotIn("VIS.tail",{r["code"] for r in proof.scan_pdf(self.a)})

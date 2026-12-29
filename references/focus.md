@@ -53,6 +53,16 @@ Run `inspect` on each file. Fill only the targets in its own map, retaining its 
 }
 ~~~
 
+## 编辑器另存后的只读核对 · Auditing editor resaves
+
+对比另存副本前，按新文件摘要、现有段落、表格、分节和样式使用位置重新确认选区。只有 `audit --focus` 在可确认的水平普通表格中识别同一组完整的 `top/start/bottom/end` 边距。四边都必须是直接的 `dxa` 数值。双向表、边距混写、重复、缺边或复杂条件样式继续要求复核。水平节显式标记 `lrTb` 时可核对保存的垂直对齐值。上述兼容读取不扩展模板学习或 `apply` 的写入范围。
+
+表格默认内边距与每格直接值分别核对。Writer 回存后可能改变表级默认值，同时保留已有单元格的显示效果。另存副本需检查新增行和自定义样式的免校对开关。页面垂直对齐还需核对实际校样。
+
+Reconfirm the selection against the resaved file. Read-only `audit --focus` can check a complete `top/start/bottom/end` set in a regular horizontal table and the vertical alignment setting of a section marked `lrTb`. Ambiguous, incomplete or conflicting edges need review. Learning and writing keep their existing restrictions. Check table defaults separately from individual cell overrides. Verify new rows, custom proofing options and actual page positions after an editor resave.
+
+参考 Microsoft Open XML 对[表格起始侧](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.tablecellleftmargin?view=openxml-3.0.1)、[结束侧](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.tablecellrightmargin?view=openxml-3.0.1)和[文字方向](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.textdirectionvalues?view=openxml-3.0.1)的定义。
+
 ## 首批 15 个参数和 18 个 Word 入口 · First 18 properties
 
 本页示例只处理下表所列项目。另有 [6 项设置](advanced.md)，包括字符边框、段距、行号、节和校对。For character borders, spacing, numbering, sections and proofing, see the [six additional controls](advanced.md).

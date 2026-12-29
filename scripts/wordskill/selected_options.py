@@ -101,7 +101,16 @@ def _paragraph(scope,t):
     return values,bad,origins,p
 
 
-def _section(scope,t):
+def horizontal_section(section):
+    """True only for an ordinary section with no direction ambiguity."""
+    if next(section.iter(W+"sectPrChange",W+"bidi"),None) is not None:
+        return False
+    dirs=list(section.iter(W+"textDirection"))
+    return not dirs or (len(dirs)==1 and dirs[0].getparent() is section and not len(dirs[0])
+                        and dict(dirs[0].attrib)=={W+"val":"lrTb"})
+
+
+def _section(scope,t,*,audit_only=False):
     idx=t["section"]-1
     if idx>=len(scope.sections):
         raise ValueError("节号越界 / Section out of range")
@@ -117,12 +126,16 @@ def _section(scope,t):
     nodes=sec.findall(W+"vAlign")
     if (len(nodes)>1 or nodes and (len(nodes[0]) or set(nodes[0].attrib)!={W+"val"}
                                  or nodes[0].get(W+"val") not in ALIGN)
-            or next(sec.iter(W+"sectPrChange",W+"textDirection",W+"bidi"),None) is not None
+            or not horizontal_section(sec)
+            or (not audit_only and sec.find(W+"textDirection") is not None)
             or any(a in scope.protected for a in sec.iterancestors())
             or any(c.get(W+"num","1")!="1" or len(c)>1 for c in sec.findall(W+"cols"))):
         return {},{key},{},None
     value=nodes[0].get(W+"val") if nodes else "top"
-    return {key:value},set(),{key:["direct" if nodes else "default"]},sec
+    origin=["direct" if nodes else "default"]
+    if sec.find(W+"textDirection") is not None:
+        origin.append("horizontal_section")
+    return {key:value},set(),{key:origin},sec
 
 
 def _style_element(styles,identifier):
@@ -234,9 +247,9 @@ class Scope:
             return {},{prop},{},None
         return {prop:val},set(),{prop:["direct" if nodes else "default"]},sty
 
-    def inspect(self,t):
+    def inspect(self,t,*,audit_only=False):
         if "section" in t:
-            return _section(self,t)
+            return _section(self,t,audit_only=audit_only)
         if "paragraph_format" in t:
             return _paragraph(self,t)
         return self._style(t)

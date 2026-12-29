@@ -6,6 +6,30 @@
 
 段号只统计 `word/document.xml` 中 `w:body` 的直属 `w:p`，含空段。表号独立统计直属 `w:tbl`，封面表也计入。节号、行号、列号、段号、表号均从 1 开始。先用 inspect 核对当前文档，再确定映射。下面示例的定位数字只为演示，切勿直接用于另一份稿件。保存为通用模板时，清除源稿专属的段号、区间和分页位置。
 
+## 先决定每一项是检查还是写入 · Choose the scope
+
+`inspect` 的 `guidance.json` 列出编号、分节、题注、公式、表格和文献的对象数与建议。`native-plan.json` 的 `modules` 初始为空。数量只用于定位。使用 `audit draft.docx --all-checks --strict --out review` 可以先做六项检查。打开 `scope.json` 的 `module_status`，核对 `not_selected`、`check_only`、`write_requested` 及实际改动。未适用或没有修改都不能单独说明符合要求。
+
+例如，确认一级标题为 Chapter 1: Methods，那里有真正的表题和独立公式时，可仅把以下内容放入这份文档的 `modules`。若章标题已正确编号，单独评估是否需要选择编号模块。
+
+~~~json
+{
+  "numbering":{"mode":"chapter","language":"en","suffix":":","apply":true},
+  "captions":{"apply":true},
+  "equations":{"apply":true}
+}
+~~~
+
+~~~sh
+python scripts/main.py audit draft.docx --map review-map.json --native native-plan.json --require-bound-plan --strict --out native-audit
+python scripts/main.py apply draft.docx --map review-map.json --native native-plan.json --require-bound-plan --enable-native --strict --out edited
+python scripts/main.py audit edited/formatted.docx --map edited/result-map.json --native edited/recheck-native.json --require-bound-plan --strict --out reviewed
+~~~
+
+先核实计划与授权，再逐行执行。示例的 `review-map.json` 是本稿已确认的角色映射。模板已保存时另加 `--profile` 指向具体版本。`--library` 和 `--rules` 用于建立或派生模板。标题与分节先处理，指定原文位置的文献操作先于其他引用改号，表格最后处理。拆表、分节和字符区间属于一次性坐标。输出检查计划关闭写入并去掉这些旧坐标。
+
+When creating a new chapter list with dependent numbering, the colon or period may move into a leading title run. This keeps the visible punctuation while preventing Writer from including it in the number. Check both the title and the displayed cross-references. Existing lists and fields stay in place. Select each module separately. Confirm input positions before editing, then use only the output-bound files for a fresh audit.
+
 ## 多级标题
 
 ```json
@@ -55,8 +79,9 @@
 ```
 
 - `separator` 选择章号与序号之间的 `-` 或 `.`。需要可识别手打章号，或带原生列表的内置一级标题。章内按图、表、公式分别计数。手打章号采用静态章号和分章 SEQ，内置标题自动编号采用 STYLEREF 和章内 SEQ。手动章号变化后需重新核实。
-- `figure`、`table` 标记题注段，支持图、表、Figure、Fig.、Table。识别相邻对象并检查图下表上，仅 `move` 中明确允许的简单相邻对象可重排。复杂锚点、分节和保护结构保持原状。转换为章内编号时，单数字引用需要人工核对。
+- `figure`、`table` 标记题注段，支持图、表、Figure、Fig.、Table。识别相邻对象并检查图下表上，仅 `move` 中明确允许的简单相邻对象可重排。复杂锚点、分节和保护结构保持原状。普通正文中的“图 4 为……”和“Table 1 shows …”优先作为说明句。明确的段落映射优先。单号如“见图 4”“See Table 1”与章内号如“见图 1-4”分别匹配。支持“式（8）”“公式（1-2）”等带括号的引用。转换依据同类、同原号的唯一目标。没有匹配时保留文字。重跑后的新编号即使恰好相同，也不自动绑定旧的手打引用，请核实后用 `targets` 指定。
 - `equation` 标记独立原生 OMML 公式。保留数学树，按本节可用宽度设置中央、右侧制表位，编号采用全角括号。仅明确选定 `number_unlabelled` 时给无号公式编号。`unwrap_display` 可移除只有一道公式的简单显示外壳，可能改变行内字形。多栏、矩阵对齐块、跨行式、图片和 OLE 公式需复核。长式是否撞号必须看校样。
+- “表 1–3”“Tables 1–3”和“式（1）至（3）”这类省略或范围写法可能有多个目标。保留待确认的两端并提示复核。同段其他能明确定位的提及仍可绑定。两端已有相符的 REF 时继续核对域值。单数形式的“表 1-3”按章内号识别，若原意是范围，请先明确各项对应关系。
 - 正文提及通过 `REF 书签名 \h` 指向对应编号。存在重号时，可用 `targets` 按“原段号:原提及”关联目标原段号。同一段同一原文只选一个目标。日期、金额、单位和歧义语境保留。存在旧序列、受保护对象时可能整组跳过。
 
 ### 章号、标点和重新计数 · Chapter labels and restarts

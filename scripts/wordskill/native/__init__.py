@@ -182,7 +182,11 @@ def run(parts,root,rows,options,apply=False):
         if name=='tables' and opts.get('mode','flags')=='flags':
             tables.flags(root,opts,emit)
         elif name=='numbering' and opts['apply']:
-            numbering.run(parts,root,rows,opts,emit,dynamic_chapters=_dynamic_chapters(rows,options))
+            # A punctuation suffix leaks into Writer STYLEREF results. Only
+            # separate it when creating a new list with dependent numbers.
+            linked=any(options.get(k,{}).get('apply') for k in ('captions','equations'))
+            numbering.run(parts,root,rows,opts,emit,dynamic_chapters=_dynamic_chapters(rows,options),
+                          linked_numbers=linked)
         else:
             mod.run(parts,root,rows,opts,emit)
         if len(records)==before:emit(name+'.scope','文档','无适用对象','核对授权范围','未适用')

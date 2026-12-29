@@ -2,6 +2,10 @@
 
 [中文首页](../README.md) · [English guide](../README.en.md)
 
+On Linux, `python scripts/main.py --check-env --uno-python /usr/bin/python3` tests the selected interpreter without opening Writer. Use the matching trusted Python path. Check `uno_bridge` even when the default core probe returns 0. Only a real export can confirm rendering.
+
+Linux 上可用 `--check-env --uno-python /usr/bin/python3` 实测指定解释器能否加载 UNO。根据安装位置替换为可信的绝对路径。默认自检退出 0 时仍需查看 `uno_bridge`。
+
 ## 中文操作
 
 先在项目目录使用虚拟环境。下列命令中的 `python` 指安装了项目依赖的解释器。Ubuntu 可用 `python3 -m venv .venv` 和 `.venv/bin/python -m pip install -r requirements-full.txt`。不要向受系统管理的 Python 强行安装。安装到全新目录，保留原稿。所有输出目录和模板版本都需要新建。

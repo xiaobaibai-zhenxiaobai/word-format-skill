@@ -2,6 +2,15 @@
 
 请求可编辑 Word 和固定版面 PDF 时，用[双文件交付与复核](pairs.md)。该流程要求可信渲染并保留原检查结论。For a DOCX and its PDF, follow [paired delivery and verification](pairs.md).
 
+## 尺寸、页码与字体 · Geometry, folios and fonts
+
+- `finish --fit-images` 在新副本中等比缩小可判定的独立行内图片。计算单栏节版心、缩进和段落占用，更新两处绘图尺寸，原媒体保持不变。`IMG.fit` 列出前后尺寸，单位为 EMU，每毫米 36,000 EMU。遇到复杂变换、混合段、浮动图或依据不足时跳过。表格内部的图片不在处理范围内。`--fix-images` 另管固定行距，两者可以同时使用。
+- `finish --render --trusted` 可检查有清晰标题、制表位或点引导线和十进制页码的简单静态目录。`pagination.json` 的 `toc_origin` 区分来源。`TOC.pages` 不等同于 `TOC.native`。需要原生目录时必须用 `--require-toc`。正文目标不唯一、存在多个页码候选或其他证据不足时，保留未实测。检查目录跳转仍需在目标应用完成。
+- `VIS.reference_wrap` 检查同页相邻行间的编号断行。例如上一行末尾是“图 5-”，下一行从“1”开始。对照 PDF 中可点击范围与跳转落点。仅在允许调整的排版范围内处理，保留 REF 域和约定的分隔符。此提示依赖可提取的文字与几何位置，分栏、跨页、扫描件和非标准标签需另查。
+- `VIS.reference_wrap` flags a possible break within a hyphenated number on adjacent lines of one PDF page. Check the link area and destination. Preserve REF fields and required separators. Review scans, columns, page breaks and custom labels separately.
+- 可加一个或多个 `--expect-font NAME`，按 PDF BaseFont 名核验，顺序对应 `VIS.font`。`--deliver` 会另做字体族和嵌入检查。指定字体出现在全文某处仍需检查局部替换。
+- Use `--fit-images` to shrink oversized standalone inline pictures proportionally. Original media stay intact. `--fix-images` addresses line height. Check `toc_origin` and target folios for simple static entries, and use `--require-toc` for a native field. Repeat `--expect-font` to check specific PDF BaseFont names with `--render`.
+
 ## 先做只读检查
 
 使用 Python 3.11 或更高版本，以下从项目根目录运行，每次用新的输出目录。不要在未知来源的输入上启用桌面 Word。所有模板、映射、报告和校样只保存在本地。

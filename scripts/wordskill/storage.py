@@ -88,8 +88,16 @@ def bundle_dir(library, name, version):
 
 
 def inspect(root, styles, rows, notes, digest):
+    def properties(p,role):
+        if role in LOCKED:
+            return {}
+        result=styles.sample(p)
+        if role in ("body","en","zh") and styles.mixed_layout(p):
+            from .stylevalues import RUN_KEYS
+            result={k:v for k,v in result.items() if k in RUN_KEYS}
+        return result
     return dict(source_sha256=digest,paragraphs=[
-        dict(id=i,role=r,style=name,properties=styles.sample(p) if r not in LOCKED else {})
+        dict(id=i,role=r,style=name,properties=properties(p,r))
         for i,p,r,name in rows],
         sections=[layout.sample(s) for s in layout.sections(root)],
         tables=[dict(id=i,rows=len(tb.findall(W+"tr")),nested=bool(tb.findall(".//"+W+"tbl")) )

@@ -125,10 +125,11 @@ class Selection:
         self.tables = root.find(W+"body").findall(W+"tbl")
         self.protected = _protected_blocks(root)
         self.options = options.Scope(self,parts)
+        self._horizontal = None
 
-    def read(self,t,rule):
+    def read(self,t,rule,*,audit_only=False):
         if _kind(t) in options.GROUPS:
-            return self.options.inspect(t)
+            return self.options.inspect(t,audit_only=audit_only)
         if "paragraph" in t:
             if t["paragraph"]>len(self.rows):
                 raise ValueError("段号越界 / Paragraph out of range")
@@ -141,7 +142,10 @@ class Selection:
         tbl = self.tables[t["table"]-1]
         if tbl in self.protected:
             return {},GROUPS[_kind(t)],{},None
-        return table.inspect(self.styles,tbl,t,rule)
+        if audit_only and self._horizontal is None:
+            self._horizontal=bool(self.options.sections) and all(
+                options.horizontal_section(sec) for sec in self.options.sections)
+        return table.inspect(self.styles,tbl,t,rule,logical=audit_only and self._horizontal)
 
     def observe(self,selection):
         rules,ev = {},{}
@@ -164,12 +168,14 @@ class Selection:
         validate(rules)
         return rules,ev
 
-    def check(self,selection,rules,apply=False):
+    def check(self,selection,rules,apply=False,*,audit_only=False):
         from .report import record
+        if apply and audit_only:
+            raise ValueError("Read-only selection cannot write.")
         records = []
         for name,rule in rules.items():
             t = selection[name]
-            actual,limited,origins,context = self.read(t,rule)
+            actual,limited,origins,context = self.read(t,rule,audit_only=audit_only)
             changes = {}
             for key,value in rule.items():
                 goal = value.upper() if key in text.COLORS and value!="auto" else value
@@ -189,6 +195,11 @@ class Selection:
                     changes[key] = goal
                 else:
                     status,message = "不符合","与规则不符"
+                evidence=origins.get(key,[])
+                if "start_end" in evidence:
+                    message="按水平表格的起止侧核对所存边距。表级默认值与已有单元格实际边距应分别检查。"
+                elif "horizontal_section" in evidence:
+                    message="只核对显式水平节的垂直对齐设置，实际位置仍须对照校样。"
                 loc = {"paragraph":"P{paragraph}[{start}:{end}]","table":"T{table}","cell":"T{table} R{row} C{cell}",
                        "paragraph_format":"P{paragraph_format}","section":"S{section}","style_id":"Style {style_id}"}[_kind(t)].format(**t)
                 if "style_id" in t:
@@ -324,7 +335,7 @@ def process(args):
             storage.dump(folder/"result-focus.json",dict(plan,source_sha256=new_digest))
             if args.map:
                 storage.dump(folder/"result-map.json",dict(mapping,source_sha256=new_digest))
-        checks = Selection(parts,root,mapping).check(selection,rules)
+        checks = Selection(parts,root,mapping).check(selection,rules,audit_only=not apply)
         states = {(c["role"],c["code"]):c["status"] for c in checks}
         if any(states.get((c["role"],c["code"]))!="通过" for c in changes):
             raise ValueError("选区修改未通过重读 / Focus changes did not survive reopening")

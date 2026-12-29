@@ -1,16 +1,10 @@
-# Install and upgrade · v0.1.0
+# Install and upgrade · v0.1.1
 
 [中文](INSTALL.md) · [User guide](README.en.md) · [Known issues](KNOWN_ISSUES.md)
 
-**[Download v0.1.0 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/word-format-skill-v0.1.0.zip)** · [SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/SHA256SUMS.txt) · [Stable release](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0)
+This is the **local v0.1.1 candidate, pending public release**. Use the supplied ZIP and its matching `SHA256SUMS.txt` in a new folder. The previous public version has a different checksum. After setup, check `--version` and `--check-env`. See the [selection walkthrough](references/focus.md) and [paired proofs](references/pairs.md).
 
-Use the versioned release asset and its checksum in a new directory. GitHub’s automatic source archives have different checksums. The tested ZIP keeps the original “pending public release” wording. Use this page for the current version and digest.
-
-~~~text
-559b3e8d728bb7ce1ebf11ea3391cd077cbb877d2705c36b709e433819cc3842  word-format-skill-v0.1.0.zip
-~~~
-
-In the installed environment run `python scripts/main.py --version`, `python scripts/main.py --check-env` and `python scripts/main.py capabilities`. Expect `0.1.0`, `parameter_counts.total` of 65 and the `word_properties` mapping. [Selection example](references/focus.md) · [Paired proofs](references/pairs.md)
+An early local experiment may have the same filename and version. Keep it separate and use the checksum for this build. After installation, run `python scripts/main.py capabilities` with the virtual environment interpreter. Check that `parameter_counts.total` equals 65 and that `word_properties` is present.
 
 ## Choose a setup
 
@@ -23,12 +17,12 @@ In the installed environment run `python scripts/main.py --version`, `python scr
 
 ## Windows PowerShell
 
-1. Place `word-format-skill-v0.1.0.zip` and `SHA256SUMS.txt` in a new folder. Open PowerShell there. Verify the source separately. A matching digest detects file changes but cannot identify the sender.
+1. Place `word-format-skill-v0.1.1.zip` and `SHA256SUMS.txt` in a new folder. Open PowerShell there. Verify the source separately. A matching digest detects file changes but cannot identify the sender.
 2. Check `py -3.11 --version`. If you have Python 3.12, substitute `py -3.12`. Without the launcher, check `python --version` and use `python` if it is 3.11 or newer.
 3. Run each line and check that it succeeds. If you already have the source tree, start with the virtual environment command in the directory containing `SKILL.md`.
 
 ~~~powershell
-$zip = ".\word-format-skill-v0.1.0.zip"
+$zip = ".\word-format-skill-v0.1.1.zip"
 $expected = ((Get-Content -LiteralPath .\SHA256SUMS.txt -TotalCount 1) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw "ZIP checksum mismatch" }
 if (Test-Path -LiteralPath .\word-format-skill) { throw "Choose an empty folder" }
@@ -40,7 +34,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe scripts/main.py --version
 ~~~
 
-The final two lines should print `No broken requirements found.` and `0.1.0`. No activation or system execution policy change is required. Continue with the [English synthetic example](README.en.md). Expect 11 deliberate mismatches before editing and a pass in scope afterwards. With core dependencies alone, try `.\.venv\Scripts\python.exe scripts/main.py --help`.
+The final two lines should print `No broken requirements found.` and `0.1.1`. No activation or system execution policy change is required. Continue with the [English synthetic example](README.en.md). Expect 11 deliberate mismatches before editing and a pass in scope afterwards. With core dependencies alone, try `.\.venv\Scripts\python.exe scripts/main.py --help`.
 
 ## macOS and Linux
 
@@ -48,7 +42,7 @@ These are suggested CLI steps for document structure checks. Core features were 
 
 ~~~sh
 python3 --version
-python3 -m zipfile -e word-format-skill-v0.1.0.zip .
+python3 -m zipfile -e word-format-skill-v0.1.1.zip .
 cd word-format-skill
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-full.txt
@@ -63,10 +57,13 @@ In the user guide, replace each Windows interpreter path with `.venv/bin/python`
 Use trusted local files only. Install LibreOffice Writer, a matching Python UNO bridge and the document fonts. Typical Ubuntu packages include `libreoffice-writer` and `python3-uno`. Check the Math component for equations. Verify `soffice --version` and `/usr/bin/python3 -c "import uno"`. Substitute the vendor Python path when appropriate. Install the full dependencies first.
 
 ~~~sh
+.venv/bin/python scripts/main.py --check-env --uno-python /usr/bin/python3
 .venv/bin/python scripts/main.py finish draft.docx --require-toc --renderer libreoffice --uno-python /usr/bin/python3 --render --trusted --strict --out linux-proof
 ~~~
 
 This example checks an existing TOC. For exit code 2, inspect `linux-proof/report.html`, `proof.pdf` and `pagination.json`. See [creating, refreshing and verifying a TOC](references/delivery.md).
+
+Exit 0 from plain `--check-env` means core imports work. Check `uno_bridge` separately from `linux_writer_on_path`. An explicit interpreter that cannot load UNO causes exit 1. Use only a trusted absolute Python path for the installed Writer build. A virtual environment may lack system UNO. A successful import does not open a document. Test an actual export with a trusted sample. If Python itself cannot load `encodings`, check its standard library and environment before rebuilding the virtual environment.
 
 ## Optional Codex setup
 

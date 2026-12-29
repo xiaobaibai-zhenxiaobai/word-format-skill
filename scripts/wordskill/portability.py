@@ -144,6 +144,12 @@ def inspect(parts,root,pdf,renderer,checks):
     def finding(code,status,have,goal,detail):
         checks.append(report.record("compatibility","PORT."+code,"DOCX / PDF",status,have,goal,detail))
     if renderer=="libreoffice":
+        defaults=[i for i,t in enumerate(root.find(W+"body").findall(W+"tbl"),1)
+                  if t.find(W+"tblPr/"+W+"tblCellMar") is not None]
+        if defaults:
+            evidence["table_defaults_requiring_resave_review"]=defaults
+            finding("table_defaults","待复核",defaults,"check after Writer resave",
+                    "Writer 另存可能把表格默认边距写到单元格。保留原 DOCX，另存后逐格复查。")
         all_sections=page_layout.sections(root)
         sections=[i for i,sec in enumerate(all_sections,1)
                   if any(n.get(W+"val")!="top" for n in sec.findall(W+"vAlign"))]

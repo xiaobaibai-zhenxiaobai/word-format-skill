@@ -23,7 +23,7 @@ MODULES["visual-qa"]="Page proof"
 META = {"任务":"Task","原稿 SHA-256":"Source SHA-256","复查文件 SHA-256":"Checked file SHA-256",
         "外部专项计划":"External native plan",
         "模板":"Profile","规则 SHA-256":"Rules SHA-256","段落分布":"Paragraphs by role",
-        "样式范围":"Style scope","角色":"Roles","原生专项":"Native operations","单元格":"Cells",
+        "样式范围":"Style scope","角色":"Roles","原生专项":"Native operations","专项执行摘要":"Native module summary","单元格":"Cells",
         "校样":"Proof","跨环境":"Comparison","校样 SHA-256":"Proof SHA-256",
         "第二份校样 SHA-256":"Second proof SHA-256","输入 SHA-256":"Input SHA-256"}
 LOCATIONS = {
@@ -126,6 +126,21 @@ TEXT = {
     "确认是标题而非正文数量":"Verify the number is a heading label","核实年度或编号":"Check year or heading number",
 }
 DETAIL = {
+    "目标已有编号域，旧号可能已重排。核对后用 targets 明确指定。":"This target already has a field. Check the source numbering and specify targets explicitly.",
+    "编号内格式不同且长度变化，保留原文。":"The number has mixed formatting and its length would change. Text preserved.",
+    "并列或范围编号无法逐个确认，已保留原文":"A grouped reference or range could not be resolved individually. Text preserved.",
+    "同稿仍有未绑定的引用或疑似正文误编号。请回到原稿确认。":"Check unlinked references or numbered prose in the shared DOCX before comparing proofs.",
+    "逐端检查缺失、未嵌入和未解析字体。字体名相同也需留意替换和局部字形。":"Check missing, unembedded and unresolved fonts in each PDF. Identical names can hide font substitution.",
+    "Writer 另存可能把表格默认边距写到单元格。保留原 DOCX，另存后逐格复查。":"Writer may move table defaults to individual cells when saving. Keep the original DOCX and check each cell after saving.",
+    "按节版心和缩进等比缩小独立图片，保留原始媒体。尺寸单位为 EMU。":"Scaled to the section and paragraph width without modifying the original media. Sizes in EMU.",
+    "无法安全推定图片空间或变换方式，保留原尺寸。":"Image geometry or available space is uncertain. Original dimensions preserved.",
+    "字号差异较大，保留原段落布局。请核实行距、缩进和制表位。":"Large size differences. Paragraph layout was preserved. Review spacing, indentation and tabs.",
+    "疑似代码段，保留文字、行距、缩进和制表位。确认后用映射指定角色。":"Possible code. Text, spacing, indentation and tabs were preserved. Confirm the role in the map.",
+    "发现未绑定或类型不符的图表、公式引用，请比对正文与对应编号。":"Check unlinked or mismatched figure, table and equation mentions against the actual labels.",
+    "说明句含题注编号域，请核实对象位置和正文角色。":"A sentence appears to contain a caption field. Check the object position and paragraph role.",
+    "上一步有未解决的项目。请查看原报告，在相同范围复核后再交付。":"Resolve earlier findings and repeat the same checks before delivery.",
+    "上一步报告与本稿不匹配，须用同一副本复核。":"Verify that the previous report matches this copy.",
+    "编号跨越受保护的文字边界，已保留原文":"A number crosses a protected text boundary. Original text preserved.",
     "对照题注与公式的编号书签、章号和正文引用，分别查看两端核验状态。":
         "Compare numbered bookmarks, chapter prefixes and cross-references. Check the verification status in each renderer.",
     "章号前缀为固定数字。移动或增删章节后请核对前缀、章内序号和正文引用。":
@@ -156,6 +171,8 @@ DETAIL = {
         "Compare PDF font names, aliases, substitutions and individual glyphs.",
     "分页差异会影响页码和目录，请以交付环境为准。":
         "Pagination affects printed labels and the TOC. Use the intended delivery environment.",
+    "图表或公式编号可能在连字符处断行。核查相邻两行及引用链接范围，保留原编号规则。":
+        "A figure, table or equation number may wrap at the hyphen. Review both lines and the link area. Keep the required numbering scheme.",
     "多个不同汉字显示为相同图形，疑似缺字。请对照原文、实际字体和本页校样。":
         "Distinct Han characters share one raster shape. Check this page for missing glyphs against the source and installed fonts.",
     "保留原边框。请核对文字选区、边框线型、颜色、宽度和间距。":
@@ -168,6 +185,10 @@ DETAIL = {
         "Kept page alignment unchanged. Check section breaks, adjacent continuous sections, text direction and columns.",
     "保留校对设置。请核对样式继承、所有使用位置和局部覆盖。":
         "Kept proofing unchanged. Check style inheritance, every use of the style and local overrides.",
+    "按水平表格的起止侧核对所存边距。表级默认值与已有单元格实际边距应分别检查。":
+        "Checked stored start and end margins in a horizontal table. Review table defaults and effective cell margins separately.",
+    "只核对显式水平节的垂直对齐设置，实际位置仍须对照校样。":
+        "Checked stored vertical alignment in a horizontal section. Verify the actual position in the rendered proof.",
     "保留表格。请核对保护范围、网格、边距单位、条件样式和行设置。":
         "Kept the table setting. Check protection, grid, padding units, conditional styles and row settings.",
     "混合格式、特殊结构或缺少可见线型，保留原样":
@@ -279,6 +300,7 @@ DETAIL = {
     "列表与手打号并存":"Both native and typed numbers found.","疑似金额或度量，整组保留":"Possible quantity. Outline preserved.",
     "确认图文关系和浮动锚点，保留原位置":"Check adjacency and floating anchors. Position preserved.",
     "已有自动域，保留并核实刷新结果":"Field preserved. Refresh and verify in Word.",
+    "题注跳号或章号不符，手打题注":"Typed caption with a sequence gap or chapter mismatch. Verify its number before renumbering.",
     "手打题注":"Typed caption.","手动提及，未联动":"Typed reference without a live link.",
     "重复或找不到原始编号，需明确目标段号":"Missing or duplicate number. Specify the target paragraph.",
     "尺寸单位为 twip":"Units in twips.","显示效果需刷新域后核对":"Refresh fields and check the display.",

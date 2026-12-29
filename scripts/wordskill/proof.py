@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .conventions import cover_label, IDENTITY
+from .conventions import cover_label, FIG_LABEL, IDENTITY, TABLE_LABEL
 
 
 def _record(module, code, location, status, actual, expected, detail="", **meta):
@@ -221,6 +221,25 @@ def _sample_glyph(raster,box,bounds,value,buckets,np):
     buckets.setdefault(signature,set()).add(value)
 
 
+_SPLIT_LABEL = re.compile(
+    r"(?:图|表|式[（(]|"+FIG_LABEL+r"|"+TABLE_LABEL+r"|(?:equation|eq\.?)[（(]?)"
+    r"\d{1,5}[-－‐]$", re.I)
+
+
+def _wrapped_numbers(lines, groups, width):
+    """Count probable chapter/sequence splits. Never rewrite text or field results."""
+    count = 0
+    for i, ((_, left), (_, right)) in enumerate(zip(lines, lines[1:])):
+        if not right[:1].isdecimal() or not _SPLIT_LABEL.search(left[-24:]):
+            continue
+        y1, end = groups[i]
+        y2, start = groups[i+1]
+        if (6 <= y2-y1 <= 42 and max(x for x, _, _ in end) > .58*width
+                and min(x for x, _, _ in start) < .5*width):
+            count += 1
+    return count
+
+
 def _inspect(page, compare=False, *, collect_fonts=False):
     """Page-local data only. Skip location heuristics for rotated pages."""
     pdf, np = _libraries()
@@ -298,6 +317,7 @@ def _inspect(page, compare=False, *, collect_fonts=False):
                 identical_glyphs=max((len(v) for v in glyphs.values()),default=0),
                 footer_number=footer_number, folio_candidate=candidate,
                 clips=clips,toc_columns=_toc_columns(groups,w),
+                reference_wrap=_wrapped_numbers(lines[:-1] if footer_number else lines,groups,w),
                 lines=lines, out=out, images=images, unreadable=unreadable, overlap=overlap, grid=grid,
                 rotation=page.get_rotation())
 
@@ -383,6 +403,9 @@ def scan_pdf(path: Path, *, expect_cover_lines=False, expect_fonts=(), toc_state
             if data.get("identical_glyphs",0)>=6:
                 flag("glyphs",data["identical_glyphs"],"< 6",
                      "多个不同汉字显示为相同图形，疑似缺字。请对照原文、实际字体和本页校样。")
+            if data.get("reference_wrap"):
+                flag("reference_wrap",data["reference_wrap"],0,
+                     "图表或公式编号可能在连字符处断行。核查相邻两行及引用链接范围，保留原编号规则。")
             text, rows, images = data["text"], data["lines"], data["images"]
             if data["footer_number"]:
                 rows = rows[:-1]
@@ -749,6 +772,8 @@ def render_word(src: Path, out_pdf: Path, *, delivery=None) -> list[dict]:
     findings=_word_job(src,out_pdf,"pdf",state)
     from . import number_labels
     number_labels.check(root,state,findings)
+    from .quality import references
+    findings.extend(references(root,rows))
     positions={v["paragraph"]:(v["objectPage"],v["sourcePage"]) for v in state["positions"]}
     findings.extend(source_checks(root,positions))
     findings.extend(refreshed_labels(root,rows,state["toc_lines"])[0])

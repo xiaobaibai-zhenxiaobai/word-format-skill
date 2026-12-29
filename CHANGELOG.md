@@ -1,52 +1,45 @@
 # 更新记录 · Changelog
 
-## [v0.1.0](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0) · 2026-12-28 · 正式版 / Stable
+## v0.1.1 · 本地候选版 / Local candidate
 
-**[下载 ZIP · Download](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/word-format-skill-v0.1.0.zip)** · [SHA256SUMS.txt](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/SHA256SUMS.txt) · [安装](INSTALL.md) · [Setup](INSTALL.en.md) · [查看自 Beta 4 以来的源码变化 · Compare](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/compare/v0.1.0-beta.4...v0.1.0)
+- 将普通段落中的图表说明句与题注区分。支持单号、章内号及带括号的公式号。按原始目标建立 REF，避免重跑时把碰巧相同的新号当成原目标。保留无法安全拆分的混合格式与并列引用。对图表和公式范围的两端一并核查，避免只替换一端。
+- `finish` 核对未绑定的正文引用、疑似错误题注和上一步的未解决项。`verify-pair` 显示文件完整性与引用告警。中英文校样报告标示草稿。检查可能在连字符处断行的图、表与公式编号。完全无改动的常规 `apply` 保留 DOCX 的文件摘要。
+- 改进代码与大字号混排保护，增加模板样本、前置边界与六个原生模块的本地建议。新建的外文章号与动态题注联动时，将章末标点保留在标题文字，避免标点进入引用数字。
+- `audit --focus` 在保护写入范围的同时，补查水平表格中完整的起止侧边距和显式水平节的垂直对齐，分别报告另存后的表级与格级差异。
+- 简单静态目录增加逐项页码证据。`--fit-images` 可以等比缩小独立超宽图片。Linux 自检尝试导入 UNO。配套交付可以指定 PDF 字体名，跨环境报告列出分端缺失字体、未验证编号和需要复核的页。
+- Separate figure and table mentions from captions. Bind supported single numbers, chapter labels and equation references to their source targets. Preserve unresolved groups and uncertain formatting. Check both ends of a range to avoid changing just one endpoint. Check old labels again before binding any existing field.
+- Carry unresolved findings for the exact checked copy. Show reference alerts independently of delivery integrity. Mark draft proofs in both languages. Flag numbers that may wrap at a hyphen. Keep byte identity on unchanged output.
+- Read-only selection audits recognize complete logical edges in horizontal tables and explicit horizontal sections after an editor resave. Writing restrictions stay in place.
+- Review code, mixed sizes, missing samples, front matter and six native modules before writing. Keep punctuation out of new linked chapter counters. Verify static contents, proportional image fitting, selected PDF fonts and the Python UNO import.
 
-### 从 Beta 4 升级
+## [v0.1.0](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0) · 正式版 / Stable
 
-首个正式版把模板学习、限定范围的排版和交稿核验连在一起。可以从 Beta 4 直接升级。Beta 5 是本地开发阶段，相关功能已并入本版。请在新目录安装，保留旧模板库。从原模板重新学习新增属性，并为当前文档生成新的定位文件。
+- 新增 65 个可写键与 67 个属性入口的机器可读映射。区分目录的物理位置、目标页与印刷页码，标明未核验序号。补充分节对齐、行号延续及样式校对提示。
+- Added a machine-readable mapping of 65 writable keys to 67 Word properties. Separated physical TOC positions, body pages and printed labels. Added diagnostics for unverified entries, section layout, line numbering and proofing.
 
-- **改到一个字或一个物理格。** 为模板和稿件分别创建[具名选区](references/focus.md)。首批 18 项涵盖 8 种字符效果、8 个内边距和 2 个原生行设置。保留下划线线型、空格和明确的零边距，保护跨段批注、书签与域。文件变化后拒绝旧选区。
-- **增加六项控制。** 支持字符边框、自动段前、自动段后、指定段免行号、节内垂直对齐及独立自定义样式的校对开关。修改共享样式前核对所有使用处。[合成示例与复原](references/advanced.md)
-- **明确覆盖范围。** `capabilities` 提供 65 个可写键与 67 个属性入口的映射。`coverage.json` 区分已测、范围外、缺证据和必查未测。10 项中文排版设置只读检查，独立列出 7 类格式提示与 6 项 Word 原生操作。[覆盖说明](references/coverage.md)
-- **图表、公式和正文引用一起核号。** 新建编号按章、按类别分开计数。`QA.native_numbers` 核对书签和 REF 读回结果，发现章标题混入编号、旧序号跨章延续等问题。支持经确认的固定章号前缀。已有域保留。[编号与限制](references/native.md)
-- **Word 和 PDF 成对交付。** `finish --deliver` 另存可编辑稿、对应校样和中英文报告。`verify-pair` 核对 10 个文件及记录，识别缺失、替换和额外文档，保留原始复核结论。[交付流程](references/pairs.md)
-- **同稿跨平台对照。** `compat` 分开列出目录所在页、正文位置、印刷页码和未核验条目。比较逐页画面、文字位置、表格、图表来源、字体嵌入与疑似替代。改进中日韩字体别名识别，增加行号、节对齐和校对提示。
-- **中断和慢启动诊断。** 增加 Writer 启动及 Word 退出时的限时等待和状态核对。保留超时步骤与待确认进程提示。
+包含下方 Beta 5 本地试验版的全部改进。公开的 Beta 4 用户可以直接在新目录安装本版，保留旧模板库。用新版本目录学习需要新增证据的模板。
 
-### Changes since Beta 4
+This build includes the local Beta 5 work below. Users of the public Beta 4 can install in a new folder and keep the original library. Learn fresh profile versions to collect the new evidence.
 
-This first stable release brings template learning, targeted edits and delivery checks into one local workflow. Upgrade directly from Beta 4 in a new directory. The internal Beta 5 work is included. Keep the previous library, learn new evidence into a new profile version and generate fresh maps for each document.
+- 增加[六项控制](references/advanced.md)。支持字符边框、分别自动计算段前与段后间距、单段跳过行号、整节垂直对齐及自定义样式校对开关。增加使用位置确认、复原测试及中英文复查建议。
+- Added character borders, automatic spacing before and after, suppression of line numbers, section vertical alignment and style proofing. The new example checks three passes and an explicit reset.
+- 加强下划线线型、空格、样式和分节边界保护。对慢启动的 Writer 和慢退出的 Word 增加有时限的等待与退出核验。保留超时诊断。
+- Protected underline patterns, spaces, style usage and section boundaries. Added bounded waits for slow Writer startup and delayed Word shutdown with diagnostics.
 
-- **Target a character or a physical cell.** [Named selections](references/focus.md) cover eight character effects, eight padding edges and two existing row controls. Preserve underline patterns, whitespace and explicit zero padding. Protect multi-paragraph comments, bookmarks and fields. Reject stale maps.
-- **Use six additional controls.** Set character borders, automatic spacing before or after, paragraph line-number suppression, vertical alignment within a section and proofing for a dedicated custom style. Check every use of a shared style. [Try the example and reset](references/advanced.md).
-- **See exactly what was checked.** `capabilities` maps 65 writable keys to 67 Word properties. `coverage.json` separates measured, excluded, unverified and required-but-missing checks. Ten read-only East Asian checks, seven signals and six native operations are listed separately. [Coverage](references/coverage.md)
-- **Check numbers and references together.** New sequences count separately by chapter and object type. `QA.native_numbers` checks bookmarks and REF results for heading text or old counters in labels. Confirm fixed chapter prefixes where necessary. Existing fields are preserved. [Native fields](references/native.md)
-- **Deliver matched files.** `finish --deliver` writes an editable copy, its PDF proof and bilingual reports. `verify-pair` checks ten files and their records, flags missing, replaced or additional documents and preserves the original verdict. [Paired delivery](references/pairs.md)
-- **Compare two renderers.** `compat` distinguishes TOC location, physical target, printed label and missing evidence for the same DOCX. Compare page images, text positions, tables, source notes and font embedding or substitution risks. Improved East Asian font aliases and added warnings for line numbering, section alignment and proofing.
-- **Diagnose interrupted jobs.** Bounded waits and state checks cover slow Writer startup and delayed Word shutdown. Reports retain timeout context and flag instances that need inspection.
+- 修复 Writer 把一级标题文字带入图表、公式号和引用的问题。每章每类对象使用独立的自动序列。新增编号与正文引用读回核验。对英文冒号标题可明确确认固定前缀，保留章内自动编号并提示复核。
+- Prevented Writer from inserting heading text into new chapter-based labels. Each chapter and object type has its own native sequence. Compare bookmarks and REF results with the checked DOCX. A document-bound fixed prefix is available for headings ending in a colon.
 
-### 正式包实测 · Release validation
+## v0.1.0-beta.5 · 本地试验，未公开发布 / Local milestone, unpublished
 
-| 项目 / Check | 结果 / Result |
-| --- | --- |
-| Windows · Python 3.11.5 | 391 / 391 passed |
-| Ubuntu on WSL · Python 3.12.3 | 389 passed, 2 skipped · 需本机 Office 公式转换文件 / Office conversion stylesheet required |
-| 7 组样本 × 2 环境 × 3 轮 / 7 cases × 2 renderers × 3 passes | 42 份校样、537 页 / 42 proofs, 537 pages |
-| 首批、扩展、合并样本的改动次数 / Edits by pass | 18 → 0 → 0 · 6 → 0 → 0 · 24 → 0 → 0 |
-| 一份复杂稿 / One complex report | Word 33 页 / pages · Writer 34 · 各自目录 / native TOC 46/46 |
+- 识别华文行楷、全角日文字体名等中日韩别名，减少 Word 与 PDF 字体名称不同引起的误报。华文楷体与楷体、MS Gothic 与 MS PGothic 等不同字体仍分开检查。Linux 校样失败时提示最后执行的步骤。
+- Recognize localized Chinese, Japanese and Korean font names, including STXingkai and full-width Japanese names. Keep distinct families such as MS Gothic and MS PGothic separate. Report the last recorded step if a Writer proof fails.
+- 保护跨段批注、书签和域中间的选区。保存前复核授权边界，拦截多余的单元格写入。核验时拒绝交付根目录中的多份 Word 或 PDF。Word 启动异常时报告待核对的隐藏实例。
+- Protected blocks inside multi-paragraph ranges. Checked for unrelated table edits and ambiguous extra Word or PDF files. Added diagnostics for delayed Word automation startup.
 
-同一环境内七组样本的三轮 DOCX 与逐页画面一致。固定同一份 Word 定稿交给两端，46 条目录中有 3 条对应正文的印刷页码不同。另一个两页样本在 Writer 中出现分节居中和行号延续差异。`Chapter 1:` 等标题仍需核对动态章号。手机、微信、WPS 与 macOS 未实机验证。[已知问题和处理方法](KNOWN_ISSUES.md)
-
-Each case kept the same DOCX bytes and page images over three passes within each environment. When both engines rendered the same Word copy, three of 46 printed target labels changed. A two-page case showed differences in vertical alignment and line numbering. Check dynamic prefixes for headings such as `Chapter 1:`. Phones, WeChat, WPS and macOS were not tested. [Known issues and guidance](KNOWN_ISSUES.md)
-
-The verified ZIP retains its build-time wording. 包内“尚未发布”是验收时保留的状态文字。请以[正式发布页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0)和主分支安装说明为准。
-
-~~~text
-559b3e8d728bb7ce1ebf11ea3391cd077cbb877d2705c36b709e433819cc3842  word-format-skill-v0.1.0.zip
-~~~
+- 选区绑定本稿摘要。增加八项字符效果与八项内边距控制，复用表格专项的重复表头、跨页断行。支持预检、学习、修订、差异、限定参数写入和保存后复核。详见[选区规则](references/focus.md)。
+- 新增 [Word 与 PDF 配套交付](references/pairs.md)、清单核验和跨排版引擎对比。检查 PDF 字体嵌入、疑似字体替代和多字同形风险。保留未解决项，禁止把待复核稿标成通过。
+- Added [document-bound selections](references/focus.md) for 18 Word properties, including two existing row controls. Learn, revise and recheck 15 parameters without reformatting entire roles.
+- Added [paired proofs and comparison](references/pairs.md). Verify matching files, page evidence, font embedding and possible missing glyphs. A draft keeps its original verdict. The examples and integration tests use generated documents only.
 
 ## [v0.1.0-beta.4](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0-beta.4) · 2026-12-26 · 预发布版 / Pre-release
 

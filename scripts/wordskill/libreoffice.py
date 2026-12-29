@@ -2,29 +2,25 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import signal
+import shutil
 import subprocess
-import sys
 import tempfile
 from . import proof, toc, number_labels
 from .package import W, read_package, write_package
 from .report import record
+from .uno_probe import isolated_env, locate
 
 
 def _runtime(python):
-    if not sys.platform.startswith("linux"):
+    status,office,exe=locate(python)
+    if status=="not_applicable":
         raise ValueError("LibreOffice proof currently requires Linux.")
-    binary=shutil.which("soffice") or shutil.which("libreoffice")
-    if not binary:
+    if status=="writer_missing":
         raise ValueError("Install LibreOffice Writer (soffice) and the matching Python UNO bridge.")
-    office=Path(binary).resolve()
-    candidates=([Path(python)] if python else
-                [office.with_name("python"),Path("/usr/bin/python3"),Path(sys.executable)])
-    for p in candidates:
-        if p.is_absolute() and p.is_file() and os.access(p,os.X_OK):
-            return office,p
-    raise ValueError("Use --uno-python /absolute/path/to/python with a matching UNO bridge.")
+    if status!="available":
+        raise ValueError("UNO 加载失败 / Cannot load UNO. Check python3-uno or use --uno-python /absolute/path/to/python.")
+    return office,exe
 
 
 def _stage(work):
@@ -43,11 +39,7 @@ def _stage(work):
 
 
 def _worker(work,office,python):
-    env=dict(os.environ,HOME=str(work),TMPDIR=str(work),XDG_CACHE_HOME=str(work/"cache"),
-             XDG_CONFIG_HOME=str(work/"config"),SAL_USE_VCLPLUGIN="svp",
-             PYTHONNOUSERSITE="1",PYTHONDONTWRITEBYTECODE="1")
-    for k in ("PYTHONPATH","PYTHONHOME","URE_BOOTSTRAP","UNO_PATH","PYTHONSTARTUP"):
-        env.pop(k,None)
+    env=isolated_env(work)
     script=Path(__file__).resolve().with_name("uno_worker.py")
     proc=subprocess.Popen([str(python),str(script),str(office)],cwd=work,env=env,
                            start_new_session=True,stdin=subprocess.DEVNULL,

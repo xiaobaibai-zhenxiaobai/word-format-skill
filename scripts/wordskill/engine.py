@@ -117,6 +117,18 @@ def style_check(styles,rows,rules,apply,*,exact_keys=False):
             if tc in seen_cells:
                 rule = {k:v for k,v in rule.items() if k not in attributes.CELL}
             seen_cells.add(tc)
+        if role in ("body","zh","en") and styles.mixed_layout(p):
+            from .stylevalues import RUN_KEYS
+            layout_rules={k:v for k,v in rule.items() if k not in RUN_KEYS}
+            if layout_rules:
+                for row in styles.check(p,layout_rules,apply=False,exact_keys=exact_keys):
+                    row.pop("repairable",None)
+                    if row["status"]!="通过":
+                        row.update(status="待复核",detail="字号差异较大，保留原段落布局。请核实行距、缩进和制表位。")
+                    results.append(dict(row,module="styles",location=loc,role=role))
+                rule={k:v for k,v in rule.items() if k in RUN_KEYS}
+                if not rule:
+                    continue
         for row in styles.check(p,rule,apply=apply,exact_keys=exact_keys):
             if row.pop("repairable",False):
                 row["status"] = "不符合"
@@ -168,6 +180,9 @@ def validate_result(parts,root,profile,opts,mapping,args):
                 results.append(record("scope","uncovered",role,"待复核",f"{present[role]} 段","指定适用规则","模板没有该角色的文字或段落参数"))
         from .review import review
         results.extend(review(parts,root,rows))
+        if "captions" in plan or "equations" in plan:
+            from .quality import references
+            results.extend(references(root,rows))
         from .native.equations import tall_math
         for i,p,r,_ in rows:
             if r in ("equation","inline") and tall_math(p) and styles.sample(p).get("line_rule")=="exact":
@@ -264,8 +279,20 @@ def process(args):
             src = folder/"formatted.docx"
             expected_parts = dict(parts)
             expected_parts[MAIN] = xml(root)
-            write_package(src,parts,root)
+            # A no-op must not change the identity of a document-bound plan.
+            # ZIP timestamps and deflate settings differ across machines.
+            comparable=old.copy()
+            comparable[MAIN]=xml(parse(old[MAIN]))
+            unchanged=expected_parts==old or expected_parts==comparable
+            if unchanged:
+                from shutil import copyfile
+                copyfile(args.source,src)
+                expected_parts=old
+            else:
+                write_package(src,parts,root)
             parts,root,out_digest = read_package(src)
+            if unchanged and out_digest!=digest:
+                raise ValueError("Unchanged DOCX copy failed the identity check.")
             if parts != expected_parts:
                 raise ValueError("保存后的文档部件与已校验内容不一致，停止输出")
             if sha(args.source.read_bytes())!=digest:
@@ -294,7 +321,7 @@ def process(args):
                         for i in x.get("measured_tables", [])}
             results = [x for x in results if not (x["code"]=="TBL.span" and x["status"]=="未实测"
                                                    and x.get("table") in measured)]
-            results.extend(word_records)
+            results.extend(x for x in word_records if not x["code"].startswith("QA.") or x not in results)
             out_pdf_hash = sha(pdf.read_bytes())
             if src.suffix.lower()!=".docx":
                 results.extend(scan_pdf(pdf))
@@ -316,7 +343,11 @@ def process(args):
             metadata["校样 SHA-256"] = out_pdf_hash
         if args.compare_pdf:
             metadata["第二份校样 SHA-256"] = sha(args.compare_pdf.read_bytes())
-        storage.dump(folder/"scope.json",dict(native=plan,source_sha256=digest,bound_plan=bound,roles=list(rules),only=sorted(only),
+        from .guidance import module_status
+        modules=module_status(plan,native_write,changes,results)
+        metadata["专项执行摘要"]=modules
+        storage.dump(folder/"scope.json",dict(native=plan,module_status=modules,source_sha256=digest,
+                                            bound_plan=bound,roles=list(rules),only=sorted(only),
                                             cells=args.cells,layout=args.layout,match_sections=args.match_sections))
         detail = coverage.summarize(profile,parts,root,opts,args,results)
         result = write(folder,metadata,results,changes,unbound_plan=unbound_plan,coverage=detail)

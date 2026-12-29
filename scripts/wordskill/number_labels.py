@@ -4,6 +4,8 @@ Read only the generated naming convention. Keep prose, unrelated links and
 non-numeric field expansions out of the exported observations.
 """
 import re
+from lxml.etree import iterwalk
+from .conventions import grouped_mentions
 from .package import W
 from .report import record
 
@@ -11,6 +13,50 @@ _NAME = r"Th(?:Table|Fig|Eq)[1-9][0-9]*x*"
 _TARGET = re.compile(_NAME)
 _REF = re.compile(r'(?i:REF)\s+("?)(%s)\1(?:\s*\\[hH]|\s*\\\*\s*(?i:MERGEFORMAT|CHARFORMAT))*' % _NAME)
 _NUMBER = re.compile(r"[0-9]{1,12}[-.][0-9]{1,12}")
+
+
+def linked_spans(p):
+    """Map only visible, complete REF results to offsets in raw(p)."""
+    stack=[]
+    spans={}
+    offset=0
+
+    def close(cmd,start):
+        m=_REF.fullmatch(cmd.strip())
+        if m and start is not None:
+            spans[start,offset]=m[2]
+
+    for event,n in iterwalk(p,events=('start','end')):
+        if n.tag==W+'fldSimple':
+            if event=='start':
+                stack.append([n.get(W+'instr',''),offset])
+            elif stack:
+                close(*stack.pop())
+        elif event=='start':
+            if n.tag==W+'fldChar':
+                op=n.get(W+'fldCharType')
+                if op=='begin':
+                    stack.append(['',None])
+                elif op=='separate' and stack:
+                    stack[-1][1]=offset
+                elif op=='end' and stack:
+                    close(*stack.pop())
+            elif n.tag==W+'instrText' and stack and stack[-1][1] is None:
+                stack[-1][0]=(stack[-1][0]+(n.text or ''))[:1024]
+            elif n.tag==W+'t':
+                offset+=len(n.text or '')
+    return spans
+
+
+def unbound_groups(p,text,kinds,links=None):
+    """A pair of already-bound REF results does not need manual relinking."""
+    for kind,_,first,second in grouped_mentions(text):
+        if kind not in kinds:
+            continue
+        if links is None:
+            links=linked_spans(p)
+        if not all(links.get(span,'').startswith('Th'+kind) for span in (first,second)):
+            yield first,second
 
 
 def _value(text):

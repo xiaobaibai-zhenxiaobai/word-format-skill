@@ -1,80 +1,42 @@
-# Word Format Skill
+# Word Format Skill · Format and proof Word documents
 
-**Learn the layout of a Word template, edit as little as one character, and deliver an editable DOCX with a matching PDF proof.**
+[中文](README.md) · [Setup](INSTALL.en.md) · [Changelog](CHANGELOG.md) · [Selection examples](references/focus.md) · [DOCX and PDF](references/pairs.md)
 
-[中文](README.md)　·　**[Download v0.1.0 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/word-format-skill-v0.1.0.zip)**　·　[SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/SHA256SUMS.txt)　·　[Installation](INSTALL.en.md)　·　[Changelog](CHANGELOG.md)
+**Start with a Word template. Find the differences, then choose exactly what to change.** Adjust the header fill in a single table or connect chapter headings, captions, equation numbers, continued tables and citations throughout a manuscript. Word Format Skill preserves the original, saves a new DOCX, reopens it to verify the changes and produces searchable English and Chinese reports.
 
-Start with a DOCX or DOTX example. See where your draft differs, choose the changes and inspect the result. Turn just the 2 in H2O into a subscript, or handle a thesis with numbered headings, separate page sequences, captions, equations, continued tables and linked citations. The tool writes a new copy and reopens it for inspection. Use it locally from the command line or as a Codex skill.
+**v0.1.1 · Local candidate, unpublished.** The previous public version is [v0.1.0](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0). Follow the [installation guide](INSTALL.en.md) included with this build.
 
-| What are you working on? | Start here |
-| --- | --- |
-| A paper or business report with a required template | [Learn and audit](#try-the-complete-workflow) · [Style inheritance and conflicts](references/styles.md) |
-| One phrase, paragraph, table or section | [Named selections](references/focus.md) · [Six more controls](references/advanced.md) · [Property inventory](references/coverage.md) |
-| A long document with numbered figures and references | [Six native Word operations](#six-native-word-operations) · [Before and after](#before-and-after) |
-| A submission, printout or mobile reading copy | [Check TOC page numbers](#can-a-perfectly-aligned-contents-page-still-be-wrong) · [Deliver a matched pair](#deliver-a-docx-and-its-pdf-proof) · [Compare renderers](references/pairs.md) |
+## What happens to “See Table 1” after renumbering?
 
-**v0.1.0 stable**　[Release notes](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0) · 65 writable rule keys covering 67 Word properties · 17 commands · Chinese and English HTML and JSON reports · [MIT](LICENSE)
+With a confirmed chapter and a unique source label, the tool can change “Table 1 Results” to “Table 1-1 Results” and turn the number in “See Table 1” into a live Word reference. Sentences such as “Table 1 shows the results” are treated as prose. Review repeated labels, grouped citations and unresolved references before delivery. Ranges such as “Tables 1–3” and “Equations (1) through (3)” are kept for review. A singular expression such as “Table 1-3” is treated as a chapter-based label. Compare each original mention with the bookmark and the refreshed result.
 
-## Edit only the selected text
+- **Plan the edit.** `inspect` produces a text-free `guidance.json` with candidate body samples, outline suggestions when available, and object counts for all six native modules. Missing samples, code and unusually large size differences call for review.
+- **Check the result.** `finish` carries earlier unresolved findings, looks for unlinked mentions and checks simple static contents entries against the PDF. Use `--fit-images` to shrink eligible oversized inline pictures proportionally. Use `--fix-images` to address clipping from an exact line height.
+- **Check both environments.** The Linux diagnostic tests the UNO import. `verify-pair` distinguishes file integrity, the recorded verdict and current reference alerts. `compat` reports page, number, position and font differences for the same DOCX. Incomplete proofs carry a draft notice.
 
-These excerpts come from desktop Word exports of the same synthetic materials list. Look at the last line. The double underline changes from black to green and keeps both strokes. The exponent in m² and the subscript in H₂O are editable Word formatting.
+See [native operations](references/native.md), [proof checks](references/delivery.md) and [paired delivery](references/pairs.md). Keep the originals, plans and reports from each step.
 
-![Eight edits in Word, from single and double strikethrough through superscript, subscript, all caps, small caps, shading and underline color.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/selection-en.png)
+## Change one value and verify what stayed intact
 
-The sample and draft can have different paragraph positions. Run `inspect` on each file, give corresponding locations the same name and use `--focus` to learn, audit or apply the rules. Each map is tied to the document digest. Use the new `formatted.docx` with its own `result-focus.json` after an edit. Review mixed formatting, fields, bookmarks and comments that span paragraphs.
+- **Check chapter numbers against the editor.** When two chapters each contain two tables, the second chapter starts at Table 2-1. Check the saved Word field results or live Writer bookmark and reference values against the DOCX, including unexpected title text or a counter continuing across chapters. See the [chapter prefix options](references/native.md) for headings such as Chapter 1: Methods.
 
-| Scope | What you can change |
-| --- | --- |
-| 8 character effects | Single or double strikethrough, superscript or subscript, all caps or small caps, solid shading and underline color on plain text |
-| 10 table settings | Four default padding edges, four overrides for a physical cell, repeating header row count and page breaks within rows. Preserve the distinction between inherited padding and an explicit zero. |
-| 6 additional controls | Character borders, automatic spacing before and after, suppression of line numbers for a paragraph, section vertical alignment and proofing exclusions for a custom style. Confirm every use of a shared style before changing it. |
+- **Eight character effects.** Make the 2 in H2O a subscript while keeping the surrounding text and its emphasis. Choose single or double strikethrough, superscript or subscript, all caps or small caps. Set solid character shading or recolor an existing underline without changing its pattern.
+- **Ten table settings.** Set four table defaults and four overrides for one physical cell. Keep an explicit zero distinct from inheritance. Repeat the first N rows or control whether rows may break across pages. Use a separate, document-bound selection for each file.
+- **Six additional controls.** Put a border around a term, set automatic spacing before and after a paragraph independently, skip a line number in a numbered section or center a section vertically. Review all affected paragraphs before disabling proofing for an independent custom style. [Run the six-control example](references/advanced.md).
+- **One editable copy and its proof.** Run `finish --deliver --render --trusted --strict` on a trusted DOCX. Even if no edits are needed the folder includes `formatted.docx`, `proof.pdf`, bilingual findings, page evidence and a manifest. `verify-pair` detects swapped files and reports the original verdict.
+- **Check the same final DOCX in two environments.** `compat` compares Word and Linux LibreOffice deliveries for page count, page images, text positions, font names, TOC labels, table spans and source notes. A scoped pass in one application does not certify the other application, a phone or WPS.
 
-These 24 properties use 21 selection parameters. Three pairs of character effects are mutually exclusive. Two row settings use native table operations. The other groups have 34 style keys and 10 page keys. Run `python scripts/main.py capabilities` and look up `word_properties` for the mapping and scope. [How coverage is counted](#what-can-the-tool-change-and-verify)
+Try `python examples/focus_demo.py demo-selection` and follow the [selection walkthrough](references/focus.md) for the first 18 properties. Run `python tools/check_extended.py --out trial-structure` to try the extra six. Together these 24 Word properties use 21 selection parameters. Three pairs of effects are mutually exclusive and two row controls reuse the table module. The 34 writable style and 10 page parameters keep their own scope.
 
-### Try three passes on sample files
+Run `python scripts/main.py capabilities` and look up a familiar property in `word_properties`. This build maps **65 writable rule keys to 67 Word properties**. Line spacing has separate keys for points and multiples. Single and double strikethrough share one mode. See the [coverage guide](references/coverage.md) for scope and limits.
 
-[Install the full requirements](INSTALL.en.md) and run these commands in the project directory with the virtual environment's Python. The first creates a sample, a draft and a separate selection map for each. The second independently exercises the extra six settings and a reset.
+A page may shift while its printed number stays the same. The `compat` command separates the page carrying the TOC entry, the physical target page and its printed label. It lists entries that lack evidence separately. The proofs flag risks in section alignment, line numbering across sections and custom proofing settings.
 
-~~~sh
-python examples/focus_demo.py demo-selection
-python tools/check_extended.py --out trial-structure
-~~~
-
-The [18-property walkthrough](references/focus.md) covers inspection, learning, editing and a second audit. The first audit should find 18 differences. On both Windows Word and Linux Writer, the edit counts were **18 → 0 → 0** across three successive passes, **6 → 0 → 0** for the extra settings and **24 → 0 → 0** for the combined sample. Check pagination even after the edit count reaches zero.
-
-## Deliver a DOCX and its PDF proof
-
-Run `finish --deliver` on a trusted document. Both examples start from **byte-identical copies** of `final.docx`. For one renderer, run just its two commands. Choose a fresh output folder each time. Use desktop Word on Windows or LibreOffice Writer with a matching Python UNO bridge on Linux.
-
-~~~sh
-# Windows + desktop Word
-python scripts/main.py finish final.docx --deliver --render --trusted --renderer word --strict --out word-proof
-python scripts/main.py verify-pair word-proof --strict
-
-# Linux + LibreOffice Writer + Python UNO
-python scripts/main.py finish final.docx --deliver --render --trusted --renderer libreoffice --strict --out writer-proof
-python scripts/main.py verify-pair writer-proof --strict
-~~~
-
-Bring the two complete folders together and run `python scripts/main.py compat word-proof writer-proof --strict --out comparison`. Inspect pagination, text positions, fonts, TOC entries, table headers and source notes. If you have only two PDFs, use `compare`.
-
-- **For readers**　`formatted.docx` stays editable. Review `proof.pdf` in the target layout before sharing it for mobile reading or printing.
-- **For reviewers**　Search `report.en.html` or `report.html` offline. Use `pagination.json` for page evidence and `compatibility.json` for risks and untested environments.
-- **For automation**　`verify-pair` checks 10 files and their linked records against `delivery.json`. Missing, replaced or additional document files can invalidate the pair. `integrity=verified` confirms consistency. A verdict of `draft_review_required` still needs a review. Read the report if strict mode exits with 2. Regenerate the pair after any Word edit.
-
-[Manifest and exit codes](references/pairs.md) · [Layout checks and repair switches](references/delivery.md) · [Known issues](KNOWN_ISSUES.md)
-
-## Does the text really point to Table 2-1?
-
-This two-chapter sample has two tables and two equations per chapter. On the left, Writer pulled Chinese heading text into a reference and kept counting from the previous chapter. On the right, new sequences count separately by chapter and object type. The text now refers to Table 2-1 and Equation (2-1).
-
-![Writer shows heading text followed by 3 with legacy fields. New fields show 2-1 in both references.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/chapter-en.png)
-
-Existing fields are preserved. `QA.native_numbers` checks bookmarks, in-text REF results and the numbers read back from the editor. Writer can include the colon from a heading such as `Chapter 1:` in a dynamic chapter number. After confirmation, a [fixed chapter prefix](references/native.md) keeps within-chapter sequences and references as fields. Reconfirm the prefix if chapters move. `QA.fixed_chapter` flags this for review.
+[TOC comparison](#can-a-perfectly-aligned-contents-page-still-be-wrong) · [Before and after](#before-and-after) · [Edit a table header](#change-only-the-header-fill-and-vertical-alignment) · [Six native Word operations](#six-native-word-operations) · [Prompts for Codex](#prompts-to-try-in-codex) · [Cross-platform guide](references/portable.md)
 
 ## Can a perfectly aligned contents page still be wrong?
 
-All 16 entries in this five-page example originally pointed to page 1. The headings were on pages 2–5. In the Beta 4 trial, the tool refreshed the index in LibreOffice on Linux and matched every entry to the body. These images are excerpts from the actual PDF exports.
+All 16 entries in this five-page example originally pointed to page 1. The headings were on pages 2–5. Beta 4 refreshed the index in LibreOffice on Linux and matched every entry to the body. These images are excerpts from the actual PDF exports.
 
 | Direct export with stale labels | Refreshed and checked against the body |
 | --- | --- |
@@ -88,7 +50,7 @@ All 16 entries in this five-page example originally pointed to page 1. The headi
 - **Complex templates.** Trace style inheritance and separate cover forms, signature blocks and assessment sheets from data tables. For consistent numeric outlines, `inspect` can propose a file-bound `suggested-map.json`. Review it before passing `--map`. Missing body samples stay visible and bibliography styling stops at recognized appendix headings.
 - **Page-level evidence.** `TOC.native` checks the field. `TOC.refresh` compares titles and cached labels after the index update. `TOC.pages` matches entries to body headings and printed numbers in the PDF. See `pagination.json` for the evidence, physical pages and file digests. A PDF scan alone cannot establish destinations.
 
-**One real report over three passes.** Windows Word produced 33 pages and Linux Writer produced 34. Both matched **46 of 46** entries to their own refreshed layouts and recorded **54 → 0 → 0** changes. When both rendered one identical Word copy, three printed target labels changed. Refresh and proof in the final application. Check the warnings for whitespace, split covers and blank pages.
+**Three consecutive passes on one real report.** Windows Word produced 33 pages and Linux LibreOffice produced 34. Both verified **46 of 46** entries against their own layouts. Three printed page numbers differed between engines. Each recorded **54 → 0 → 0** changes and produced byte-identical DOCX files within that environment. The proofs still flagged whitespace. Writer also flagged a split cover and a blank page. Review the final layout in the target application.
 
 ### Try a trusted local copy
 
@@ -130,25 +92,25 @@ The first three comparisons show excerpts from desktop Word exports of the same 
 
 The first equation in the chapter had a typed label of (1.9). The equation tool centers the formula, moves its number to the right margin and updates both the label and the reference in the text to (1.1). The fraction, overbar and subscripts remain editable in Word.
 
-![The left-aligned equation and typed number become a centered Word equation with a right-aligned label matching Eq. (1.1) in the text.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/equation-en.png)
+![The left-aligned equation and typed number become a centered Word equation with a right-aligned label matching Eq. (1.1) in the text.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/equation-en.png)
 
 ### Continued tables
 
 Page 2 ends at S05. After confirming the break at S06 in the proof, we split the table there. Page 3 now starts with “Table 1.1 (continued)” and all four column headings. All ten data rows are preserved.
 
-![The same table across pages 2 and 3, first with unlabeled data on page 3, then with a continuation label, repeated column headings and three-line styling.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/table-en.png)
+![The same table across pages 2 and 3, first with unlabeled data on page 3, then with a continuation label, repeated column headings and three-line styling.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/table-en.png)
 
 ### Citation links
 
 *Grid Sampling* is cited first, so it moves from entry 2 to entry 1. Typed numbers become linked superscripts. In Word for Windows, Ctrl-click the superscript to jump to its bibliography entry. The arrow shows the first link’s destination.
 
-![The first citation changes from a typed 2 to a superscript 1. The arrow points to Grid Sampling in its new position at the top of the bibliography.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/references-en.png)
+![The first citation changes from a typed 2 to a superscript 1. The arrow points to Grid Sampling in its new position at the top of the bibliography.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/references-en.png)
 
 ### Bilingual reports
 
 These excerpts come from the [Book exchange demo](#try-the-complete-workflow). The audit found 11 mismatches. After editing, all 28 checks passed in scope. Search for `style.size_pt` in both reports to see the heading change from 12 to 16 pt and the body text from 10 to 12 pt. Each run produces both language versions.
 
-![The English audit shows two font-size mismatches. The Chinese recheck shows the heading and body text at their target sizes and 28 checks passed.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/main/docs/showcase/reports-en.png)
+![The English audit shows two font-size mismatches. The Chinese recheck shows the heading and body text at their target sizes and 28 checks passed.](https://raw.githubusercontent.com/xiaobaibai-zhenxiaobai/word-format-skill/f2f0f1c07cabd7f3967900b77e65e97d93c0820e/docs/showcase/reports-en.png)
 
 ## Change only the header fill and vertical alignment
 
@@ -232,8 +194,6 @@ The scanner flags some overlays, parallel lines crossing the crop box and missin
 Use existing PDFs directly. To make a proof from a trusted file, `render` uses desktop Word on Windows to update common fields in a temporary copy, save it, reopen it and export a PDF. **Check pagination and references in the target application before printing or submitting.**
 
 ### Prompts to try in Codex
-
-> Change only the selected phrase and the specified table cell. Let me confirm the targets first. Save a new copy, generate a PDF from the trusted file and list any unverified page numbers and manual checks.
 
 > Use Word Format Skill to check draft.docx against thesis.dotx. Show me conflicting examples in the template and list differences by paragraph. Leave my draft unchanged.
 
@@ -366,16 +326,6 @@ Keep full reports, logs, files, maps and profiles private. For feedback, use the
 
 ## Development
 
-**v0.1.0 validation.** Windows with Python 3.11.5 passed all 391 tests. On Ubuntu in WSL, Python 3.12.3 passed 389 and skipped two requiring the Office math conversion stylesheet. Seven cases ran three times on Windows Word and Linux LibreOffice, producing **42 proofs and 537 pages**. Each case produced byte-identical DOCX files and matching page images over three passes within its own environment.
-
-| Test | What we checked |
-| --- | --- |
-| Scoped edit on a real report | Selected four characters, a table and one physical cell. Of 273 main-document blocks, only the two selected blocks changed. The Word proof changed on pages 8 and 33 only. |
-| TOC links | Checked 780 PDF jumps across real, new, round-tripped, dense and three-level contents pages, including repeated checks across passes and renderers. |
-| Paired deliveries | All 147 folders had consistent file sets. Of these, 38 passed within scope, 93 required human review and 16 were deliberate numbering or TOC failures detected by the checks. |
-
-Phones, WeChat, WPS and macOS were not tested. The same DOCX can paginate differently or shift section alignment and line numbers across applications. Review it in the target application. [Known issues](KNOWN_ISSUES.md)
-
-The verified ZIP retains its build-time wording, including “pending public release”. Use the [release page](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0) and the current installation guide on main. To reproduce the ZIP byte for byte, build from the `v0.1.0` tag with the same compression runtime.
+**Beta 4 verification.** Windows with Python 3.11 passed 308 tests. WSL Ubuntu 22.04 with Python 3.12 passed 306 and skipped two requiring an Office conversion stylesheet. Additional three-pass trials covered a 60-entry, three-level TOC, 80 data rows across four pages, creation from an empty contents page and indexes saved by Writer.
 
 With the full dependencies installed, run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Tests use synthetic files. Desktop Word verification is separate. See the [source archive checklist](RELEASE.md) and [MIT license](LICENSE). User files, fonts, Office resources and third-party dependencies are outside the source archive.

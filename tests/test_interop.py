@@ -137,6 +137,20 @@ class Interop(TestCase):
             with self.assertRaisesRegex(ValueError,"Writer"):
                 libreoffice._runtime(None)
 
+    def test_completed_writer_worker_exports_nonempty_copy(self):
+        from test_proof import sample
+        self.paper()
+        def finished(work,office,python):
+            write_pdf(work/"rendered.pdf",[sample("Writer proof")])
+            (work/"result.json").write_text(json.dumps(dict(pages=1,index_count=0,tables=[])),encoding="utf8")
+        evidence={}
+        with patch.object(libreoffice,"_runtime",return_value=("writer","python")), \
+             patch.object(libreoffice,"_worker",side_effect=finished):
+            pdf=self.base/"rendered.pdf"
+            libreoffice.render(self.src,pdf,delivery=evidence)
+            self.assertEqual(evidence["pages"],1)
+            self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
+
     def test_failed_writer_no_partial_output(self):
         self.paper()
         with patch.object(libreoffice,"_runtime",return_value=("writer","python")), \

@@ -139,6 +139,9 @@ def _fix(parts,root,args):
     styles=Styles(parts)
     rows,_=classify(root,styles)
     changes.extend(_keep_tables(root,styles,args.keep_tables))
+    if getattr(args,"fit_images",False):
+        from .fitting import fit
+        changes.extend(fit(root,rows,styles))
     if args.fix_images:
         for i,p,role,_ in rows:
             risk=image_risk(p,styles)
@@ -263,6 +266,9 @@ def run(args):
     import tempfile
     from shutil import copyfile
     deliver=getattr(args,"deliver",False)
+    required_fonts=getattr(args,"expect_font",[])
+    if required_fonts and (not args.render or any(not proof._font_key(n) for n in required_fonts)):
+        raise ValueError("--expect-font requires a nonempty PDF font name and --render.")
     if deliver and not (args.render and args.trusted):
         raise ValueError("--deliver requires --render --trusted on a trusted local copy.")
     if args.toc_right_cm is not None and (not args.align_toc or not 0<args.toc_right_cm<=55):
@@ -285,8 +291,10 @@ def run(args):
         render_job=proof.render_word
     if args.source.suffix.lower()!=".docx":
         raise ValueError("Expected DOCX.")
-    writing=any((args.fix_images,args.align_toc,args.native_toc,args.bind_sources,args.keep_tables))
+    writing=any((args.fix_images,getattr(args,"fit_images",False),args.align_toc,args.native_toc,args.bind_sources,args.keep_tables))
     original,initial,digest=read_package(args.source)
+    from . import quality
+    previous=quality.prior(args.source,digest,getattr(args,"prior_report",None))
     if writing and blockers(original,initial):
         raise ValueError("Resolve protection, signatures and revisions before editing.")
     if args.render:
@@ -298,7 +306,7 @@ def run(args):
             parts,root,_=read_package(doc)
             changes=_fix(parts,root,args)
             doc=folder/"formatted.docx"
-            if changes:
+            if any(row["status"]=="已修复" for row in changes):
                 write_package(doc,parts,root)
             else:
                 copyfile(args.source,doc)
@@ -346,7 +354,7 @@ def run(args):
             proof_digest=proof._digest(pdf)
             from . import number_labels
             number_labels.check(root,state,proof_checks)
-            proof_checks.extend(proof.scan_pdf(pdf,toc_state=state))
+            proof_checks.extend(proof.scan_pdf(pdf,toc_state=state,**({"expect_fonts":required_fonts} if required_fonts else {})))
             if deliver:
                 from . import portability
                 evidence=portability.inspect(parts,root,pdf,renderer or "word",proof_checks)
@@ -364,9 +372,13 @@ def run(args):
                 raise ValueError("PDF changed while checking.")
             storage.dump(folder/"pagination.json",dict(source_sha256=new_digest,pdf_sha256=proof_digest,
                          renderer=renderer or "word",toc_validation=state.get("verification",[]),
-                         positions=state["positions"],tables=state["tables"],toc_entries=len(state["toc_lines"]),
+                         positions=state["positions"],tables=state["tables"],toc_entries=len(state["toc_lines"] or state.get("static_lines",[])),
+                         toc_origin=state.get("toc_origin","none"),
                          native_numbers=state.get("native_numbers",[])))
         checks=review(parts,root,rows)+source_checks(root,positions)
+        checks.extend(quality.references(root,rows))
+        checks.extend(previous)
+        checks.extend(c for c in changes if c["status"]!="已修复")
         checks.extend(proof_checks)
         if not args.render:
             checks.append(report.record("visual-qa","QA.proof","校样","未实测","DOCX","Word + PDF",

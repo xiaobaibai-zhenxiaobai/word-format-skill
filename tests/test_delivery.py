@@ -196,6 +196,22 @@ class Delivery(unittest.TestCase):
         self.assertIsNone(root.find(".//"+W+"numPr"))
         self.assertTrue(any(r["status"]=="待复核" for r in storage.load_json(self.dest/"report.json")["checks"]))
 
+    def test_no_op_preserves_package_identity_even_after_time_or_compression_changes(self):
+        from zipfile import ZipFile,ZipInfo
+        plan=self.base/"table.json"
+        storage.dump(plan,{"tables":{"apply":True,"tables":{"1":{"headers":1,"cant_split":True}}}})
+        self.command("apply",self.src,"--native",plan,"--enable-native","--out",self.dest)
+        repacked=self.base/"uncompressed.docx"
+        with ZipFile(repacked,"x") as archive:
+            for key,value in read_package(self.dest/"formatted.docx")[0].items():
+                archive.writestr(ZipInfo(key,(2001,1,1,0,0,0)),value)
+        for n in range(2):
+            dest=self.base/("again"+str(n))
+            result=self.command("apply",repacked,"--native",plan,"--enable-native","--out",dest)
+            self.assertEqual(result["change_count"],0)
+            self.assertEqual(read_package(repacked)[2],read_package(dest/"formatted.docx")[2])
+            repacked=dest/"formatted.docx"
+
     def test_three_identical_runs_native(self):
         plan=self.base/"plan.json"
         storage.dump(plan,{"sections":{"apply":True,"sections":{"1":{"footer_page":True,"start":1}}},

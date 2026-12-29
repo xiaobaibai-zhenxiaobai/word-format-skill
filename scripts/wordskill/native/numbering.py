@@ -3,7 +3,7 @@ import re,uuid
 from ..conventions import CHAPTER_LABELS, CHAPTER_PREFIX, QUANTITY
 from lxml import etree as E
 from .field_utils import (W,F,raw,txt,CHAPTER,LEVEL,chinese_num,settings,list_info,
-                         simple_prefix,replace,new,issue,find,make,value)
+                         simple_prefix,replace,new,issue,find,make,value,literal)
 
 MANUAL_PREFIX = re.compile(
     r'^(?:[（(一二三四五六七八九十\d第]|'
@@ -31,7 +31,7 @@ def list_levels(parts):
             result[(nid,lvl.get(W+'ilvl'))]=(value(lvl,'numFmt'),value(lvl,'lvlText'),value(master,'name'))
     return result
 
-def add_list(parts,root,mode,language=None,suffix=''):
+def add_list(parts,root,mode,language=None,suffix='',*,separate=False):
     from .native_refs import numbering_tree
     nums=numbering_tree(parts)
     name='word/numbering.xml'
@@ -45,16 +45,17 @@ def add_list(parts,root,mode,language=None,suffix=''):
         return max(used+[0])+1
     aid,nid=next_id('abstractNum'),next_id('num')
     abstract=new('abstractNum',abstractNumId=aid)
+    attr={':':'Colon','.':'Period'}.get(suffix,'') if separate else ''
     abstract.extend([new('nsid',val=uuid.uuid4().hex[:8].upper()),new('multiLevelType',val='hybridMultilevel'),
-                     new('name',val='WordSkillHeading'+str(aid))])
+                     new('name',val='WordSkillHeading'+str(aid)+attr)])
     # Provide nine explicit levels. Word can silently replace levels following
     # an explicit lvlRestart by numFmt=none. OOXML defaults already restart
     # each child on the preceding level. Assign numPr directly to headings.
     for idx in range(9):
         lvl=new('lvl',ilvl=idx)
-        label=first_label(mode,language,suffix) if not idx else '.'.join('%'+str(n+1) for n in range(idx+1))
+        label=first_label(mode,language,'' if separate else suffix) if not idx else '.'.join('%'+str(n+1) for n in range(idx+1))
         lvl.extend([new('start',val=1),new('numFmt',val='decimal')])
-        lvl.extend([new('suff',val='space'),new('lvlText',val=label),new('lvlJc',val='left')])
+        lvl.extend([new('suff',val='nothing' if separate and not idx else 'space'),new('lvlText',val=label),new('lvlJc',val='left')])
         pr=new('pPr');pr.append(new('ind',left=0,firstLine=0));lvl.append(pr)
         abstract.append(lvl)
     nums.insert(next((i for i,a in enumerate(nums) if a.tag in (W+'num',W+'numIdMacAtCleanup')),len(nums)),abstract)
@@ -82,7 +83,7 @@ def heading_styles(parts):
     parts['word/styles.xml']=F.xml(root)
     return ids
 
-def run(parts,root,rows,options,emit,*,dynamic_chapters=()):
+def run(parts,root,rows,options,emit,*,dynamic_chapters=(),linked_numbers=False):
     apply=options.get('apply') is True
     styles=settings(parts)
     mode=options.get('mode')
@@ -98,6 +99,7 @@ def run(parts,root,rows,options,emit,*,dynamic_chapters=()):
             language=next(k for k,v in CHAPTER_LABELS.items() if v.casefold()==prefix[1].casefold())
             suffix=prefix[3]
     display=first_label(mode,language,suffix)
+    separate=bool(linked_numbers and language and suffix and dynamic_chapters)
     counters=[0]*9
     seen=set(); prev=0; records=[]; blocked=False
     listed=[]; manual=[]
@@ -155,8 +157,18 @@ def run(parts,root,rows,options,emit,*,dynamic_chapters=()):
             expected=display if n==1 else '.'.join('%'+str(j) for j in range(1,n+1))
             known_label=('mode' not in options and n==1 and pattern in
                          {'第%1章','%1',*(first_label('chapter',lang,end) for lang in CHAPTER_LABELS for end in ('',':','.'))})
+            # Check both halves of a portable label. Treat a deleted colon
+            # as a mismatch even when the numeric list still looks valid.
+            split=re.fullmatch(r'WordSkillHeading[0-9]+(Colon|Period)',name or '')
+            bad_suffix=False
+            if split and n==1:
+                punct=':' if split[1]=='Colon' else '.'
+                bad_suffix=not raw(p).startswith(punct+' ')
+                pattern=(pattern or '')+punct
+                if 'mode' not in options:
+                    known_label=pattern in {first_label('chapter',lang,punct) for lang in CHAPTER_LABELS}
             hidden=(form in ('','none','bullet') or '%'+str(n) not in pattern)
-            mismatch=(hidden or lvl!=str(n-1) or len(ids)>1 or bool(manual) or
+            mismatch=(hidden or bad_suffix or lvl!=str(n-1) or len(ids)>1 or bool(manual) or
                       (('mode' in options or name.startswith('WordSkillHeading')) and (form!='decimal' or (pattern!=expected and not known_label))))
             issue(emit,'numbering.native',i,p,'列表 '+nid+' 模式 '+(pattern or '空')+' 格式 '+(form or '未知'),
                   '同一多级列表第'+str(n)+'级','待复核' if mismatch else '通过',
@@ -173,11 +185,18 @@ def run(parts,root,rows,options,emit,*,dynamic_chapters=()):
                     raise ValueError(f'段 {i} 自定义章标题转自动编号后，联动页眉、题注或公式将失去章号。'
                                      '请保留手打章号，或确认可更换标题样式后设置 bind_heading=true')
         ids=heading_styles(parts) if options.get('bind_heading') else None
-        nid=add_list(parts,root,mode,language,suffix)
+        nid=add_list(parts,root,mode,language,suffix,separate=separate)
     for i,p,n,m,old,title,expected,reason,chunk in records:
         state='通过' if reason=='手动编号' else '待复核'
         if apply and not blocked:
-            if m:replace(chunk,[(0,m.end(),[])])
+            if m:
+                prefix=[literal(suffix+' ',chunk[0])] if n==1 and separate else []
+                replace(chunk,[(0,m.end(),prefix)])
+            elif n==1 and separate:
+                first=next(p.iter(W+'r'),None)
+                if first is None or first.getparent() is not p:
+                    raise ValueError('可移植章号需要普通标题文字 / Expected plain heading text')
+                first.addprevious(literal(suffix+' ',first))
             pr=make(p,'pPr')
             if ids:make(pr,'pStyle',val=ids[n-1])
             num=make(pr,'numPr');num.clear()

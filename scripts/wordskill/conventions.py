@@ -17,6 +17,79 @@ def continuation(text):
 
 FIG_LABEL = r"(?:fig(?:ure|ura)?\.?|abbildung|abb\.)"
 
+
+# Parse ambiguous groups on visible text, before matching individual editable
+# runs. A normal hyphen inside 1-2 remains a chapter/sequence separator.
+EQUATION_LABEL = (r"(?:公式|(?<![方形模格样仪款制范正])式|"
+                  r"\b(?:eq\.?|equation|gleichung|gl\.|équation|ecuación|equazione))")
+_GROUP_LABEL = re.compile(
+    r"(?P<Table>表|\b(?:"+TABLE_LABEL+r"|tables|tabellen|tableaux|tablas)(?=\s))"
+    r"|(?P<Fig>图|\b(?:"+FIG_LABEL+r"|figs?\.?|figures|figuras|abbildungen)(?=\s))"
+    r"|(?P<Eq>"+EQUATION_LABEL+r"|\b(?:eqs\.?|equations|gleichungen|équations|ecuaciones|equazioni))(?=\s*[（(])",
+    re.I)
+_GROUP_NUMBER = r"(?P<n>\d{1,12}(?:\s*[-.．－]\s*\d{1,12})?)(?![0-9a-zA-Z_])"
+_ITEM = re.compile(r"\s*"+_GROUP_NUMBER)
+_FORMULA = re.compile(r"\s*[（(]\s*"+_GROUP_NUMBER+r"\s*[）)]")
+_GROUP_JOIN = re.compile(
+    r"\s*(?:(?P<range>[-－–—−～~〜/／]|至|到|\b(?:to|through|bis|au)\b)"
+    r"|[、,，]|及|与|和|\b(?:and|or|und|et|y|a|e)\b)\s*",re.I)
+
+
+def grouped_mentions(text):
+    """Yield kind, label position and both number spans, including shorthand."""
+    for label in _GROUP_LABEL.finditer(text):
+        kind=label.lastgroup
+        item=_FORMULA if kind=='Eq' else _ITEM
+        first=item.match(text,label.end())
+        if not first:
+            continue
+        join=_GROUP_JOIN.match(text,first.end())
+        if not join:
+            # The plural is explicit in "Tables 1-3". The same digits in
+            # singular "Table 1-3" are a supported, ordinary chapter label.
+            if kind!='Eq' and label[0].casefold().rstrip('.').endswith(('s','en','aux')):
+                pair=re.fullmatch(r"(\d+)\s*[-－]\s*(\d+)",first['n'])
+                if pair:
+                    a=first.start('n')
+                    yield kind,label.start(),(a,a+pair.end(1)),(a+pair.start(2),first.end('n'))
+            continue
+        repeat=_GROUP_LABEL.match(text,join.end())
+        if repeat and (not join['range'] or repeat.lastgroup!=kind):
+            # "Table 1 and Table 2" has two fully qualified mentions.
+            continue
+        second=item.match(text,repeat.end() if repeat else join.end())
+        if second:
+            yield kind,label.start(),first.span('n'),second.span('n')
+
+
+# Keep an explicit Caption style or mapping authoritative. In ordinary prose a
+# number may begin the sentence instead of describing an adjacent object.
+_LEAD = re.compile(r"^(?:图|表|(?:"+TABLE_LABEL+"|"+FIG_LABEL+r")\s+)\s*"
+                   r"[0-9]+(?:[-.－．][0-9]+)*\s*(?P<tail>.*)$",re.I)
+_PREDICATE = re.compile(
+    r"^(?:为(?!期|数)|是|给出|提供了|示出|所示|所列|列出|列示|汇总了|描述了|记录了|展示|反映|"
+    r"说明了|可见|表明|中(?:的|所|有|可以|给出)|揭示|显示(?:了|出|，|的|$)|对比了|分别|将|可以|"
+    r"(?:shows?|lists?|is|are|compares?|presents?|depicts?|illustrates?|describes?|"
+    r"summari[sz]es?|reports?|provides?|contains?|gives?|zeigt|enthält|stellt|"
+    r"présente|montre|illustre|muestra|indica|mostra|riporta)\b)",re.I)
+
+
+def caption_sentence(text):
+    m=_LEAD.match(text)
+    if not m:
+        return False
+    if any(start==0 for _,start,_,_ in grouped_mentions(text)):
+        return True
+    tail=m["tail"]
+    if not tail or tail.startswith((':','：','、')):
+        return False
+    if re.fullmatch(r"(?:世纪|年|月|日|天|次|台|份|套|项|件|家|种|人|个|笔|米|元|克|吨|kg|g|km|mm|cm|ml|gb|mb|kb|h|s)",tail.strip(),re.I):
+        return True
+    return bool(_PREDICATE.match(tail) or re.search(r"[。；！？!?]$",tail)
+                or re.match(r"^(?:[%％‰°℃]|公里|千米|毫米|厘米|公斤|千克|万元|亿元|个月|个|月份)",tail)
+                or (tail.endswith(".") and len(tail.split())>=4))
+
+
 # A numeric token is not proof of heading level. Native consumers additionally
 # require an h1. With a final dot accept whitespace or adjoining CJK text only.
 CHAPTER = re.compile(

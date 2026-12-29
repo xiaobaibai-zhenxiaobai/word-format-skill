@@ -2,6 +2,10 @@
 
 混排成品可以用 `learn --samples` 选定代表段落。见[样本和冲突处理](portable.md)。
 
+## 候选映射与样本
+
+先看 `guidance.json` 的 `body_samples`、`warnings`、`review_ids` 和 `suggestion`。只有结构连续的编号标题才可能生成 `suggested-map.json`。检查数字列表是否被误选，核对 `protect_through` 是否恰好覆盖前置页，再把核实的文件交给 `--map`。`body_sample_missing` 提醒找不到普通正文例段，`body_rules_missing` 表示模板未学到可用正文规则。仅用确认过的样本运行 `learn --samples`。代码线索和显著字号差异会收紧学习与写入的范围。普通局部加粗不会自动禁止调整整个段落。
+
 ## 角色如何确定
 
 把学校的提交说明、正式样式文件和示范稿放在项目的私有目录。先检查它们是否属于同一版。文档类别 thesis、course、paper、business 和 generic 是检索信息，不会触发任何学校的默认规则。

@@ -360,6 +360,16 @@ class Styles:
                         observations[key].append(item)
         return dict(observations)
 
+    def mixed_layout(self, p):
+        """Detect large size differences without treating emphasis as a code block."""
+        if len(p.findall(W+"r"))<2:
+            return False
+        _,runs=self._trace(p)
+        sizes=[trace["size_pt"][0] for _,trace,_ in runs if "size_pt" in trace]
+        if len(sizes)<len(runs) and sizes and max(sizes)>=18:
+            return True
+        return bool(sizes and max(sizes)>=1.5*min(sizes) and max(sizes)-min(sizes)>=4)
+
     def sample(self, p):
         """Learn only uniform ordinary text. No inferred defaults from the host."""
         if self.incomplete(p):

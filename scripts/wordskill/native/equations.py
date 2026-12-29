@@ -1,11 +1,12 @@
 """Layout native Word equation and separate right-side live number using actual section width."""
 import re
 from collections import defaultdict
+from ..conventions import EQUATION_LABEL
 from .field_utils import (W,M,F,find,make,value,new,txt,raw,Sequence,issue,instr,bind_refs,
                          inspect_links,literal)
-LABEL=re.compile(r'^\s*[（(]\s*(?P<number>(?P<chapter>\d+)\s*[-.．－]\s*(?P<seq>\d+))\s*[）)]\s*$')
-REF=re.compile(r'(?:公式|式|\b(?:eq\.?|equation|gleichung|gl\.|équation|ecuación|equazione))'
-               r'\s*[（(]\s*(?P<number>(?P<chapter>\d+)\s*[-.．－]\s*(?P<seq>\d+))\s*[）)]',re.I)
+NUMBER=r'(?P<number>(?:(?P<chapter>\d{1,12})\s*[-.．－]\s*)?(?P<seq>\d{1,12}))'
+LABEL=re.compile(r'^\s*[（(]\s*'+NUMBER+r'\s*[）)]\s*$')
+REF=re.compile(EQUATION_LABEL+r'\s*[（(]\s*'+NUMBER+r'\s*[）)]',re.I)
 
 def section_widths(root):
     widths={}
@@ -91,7 +92,12 @@ def run(parts,root,rows,options,emit):
             continue
         count+=1
         text=raw(p); m=LABEL.fullmatch(text)
+        if m:
+            key=('Eq',int(m['chapter']) if m['chapter'] else None,int(m['seq']))
+            old[key].append(i)
         if not seq.active or (not m and text.strip()):
+            if m:
+                targets[i]=('Eq',None,None)
             issue(emit,'equations.protect',i,p,text[:40] or '未编号','单一公式和章内编号','待复核','章号或标签不明确，未修改')
             continue
         if not m and options.get('number_unlabelled') is not True:
@@ -100,9 +106,6 @@ def run(parts,root,rows,options,emit):
         seq.counts['Eq']+=1
         expected=seq.separator.join(map(str,(seq.chapter,seq.counts['Eq'])))
         present=m['number'] if m else '无编号'
-        if m:
-            key=('Eq',int(m['chapter']),int(m['seq']))
-            old[key].append(i)
         width=widths.get(p)
         already=bool(re.search(r'\bSEQ\s+',instr(p),re.I))
         wrapper=p.find(M+'oMathPara')
@@ -157,11 +160,11 @@ def run(parts,root,rows,options,emit):
         targets[i]=('Eq',expected,bm)
     for (kind,chapter,n),ids in old.items():
         if len(ids)>1:
-            emit('equations.duplicate','原段 '+','.join(map(str,ids)),f'{chapter}-{n}','章内唯一编号',
+            emit('equations.duplicate','原段 '+','.join(map(str,ids)),str(n) if chapter is None else f'{chapter}-{n}','章内唯一编号',
                  '已修复' if apply and all(targets[j][2] for j in ids) and not native else '待复核',
                  '原公式号重复，逐一核实历史引用')
     if not count:emit('equations','正文','无独立公式','按公式情况检查','未适用')
-    bind_refs(rows,options,emit,REF,lambda m:'Eq',targets,old,'equations')
+    bind_refs(rows,options,emit,REF,lambda m:'Eq',targets,old,'equations',previous=seq.previous)
     inspect_links(root,rows,emit,'equations',('ThEq',))
 
 

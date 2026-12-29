@@ -2,7 +2,7 @@
 import re
 from itertools import islice
 from .package import W, M
-from .conventions import (REFERENCE_HEADINGS, TABLE_LABEL, FIG_LABEL, cover_label,
+from .conventions import (caption_sentence, REFERENCE_HEADINGS, TABLE_LABEL, FIG_LABEL, cover_label,
                           IDENTITY, CHAPTER, CHAPTER_PREFIX, QUANTITY)
 
 TITLES = {"摘要":"zh-title", "中文摘要":"zh-title", "abstract":"en-title",
@@ -37,6 +37,19 @@ _REPORT_FIELDS = (
     {"编制单位","编制部门","preparedby"},
     {"日期","编制日期","报告日期","date","reportdate"},
 )
+
+
+# Syntax, not the odd word 'class', 'return' or an inline mathematical '='.
+_CODE = re.compile(
+    r"^(?:(?:for|while|if|switch)\s*\([^)]{0,500}\)\s*(?:\{|.*;|$)|"
+    r"(?:async\s+)?def\s+[A-Za-z_]\w*\s*\(.*\)\s*(?:->.+)?:\s*$|"
+    r"(?:async\s+)?for\s+\w+\s+in\s+.+:\s*$|class\s+\w+(?:\([^)]*\))?\s*[:{]|"
+    r"(?:public\s+|private\s+|static\s+|final\s+)*(?:const|let|var|int|long|float|double|bool|String|char|void)\s+"
+    r"[*&]?\w+\s*(?:[=(].*[;{]|=[^=].+$)|"
+    r"(?:#include\s*[<\"]|(?:print|printf|console\.log)\s*\(.*\)\s*;?$|"
+    r"(?:from\s+[\w.]+\s+)?import\s+[\w.]+(?:\s+as\s+\w+)?;?$)|"
+    r"\w+(?:\.\w+|\[[^]]+\])*\s*(?:[+\-*/]=|=(?!=))\s*[^;]+;\s*$|"
+    r"(?:\w+::)?\w+\s*\(.*\);\s*$|[{}];?$)")
 
 
 def _chapter_title(t):
@@ -235,8 +248,14 @@ def classify(root, styles, mapping=None):
             return "ref"
         if re.match(r"^(?:关键词|关键字|keywords?)[:：]",k):
             return "en-keywords" if k.startswith("key") else "zh-keywords"
+        if not s.startswith(("code","代码")) and _CODE.match(t):
+            notices.append((i,"疑似代码段，保留文字、行距、缩进和制表位。确认后用映射指定角色。"))
+            return "skip"
         if re.fullmatch(r"第.+章[图表]",s):
             return "table" if s.endswith("表") else "figure"
+        if s not in ("caption","图题","表题","题注","figurecaption","tablecaption") and caption_sentence(t):
+            if not any(n.tag in (W+"drawing",W+"pict",W+"object",M+"oMath") for n in p.iter()):
+                return "body"
         if re.match(r"^(续?表|"+TABLE_LABEL+r"\s+)[A-Z]?\s*\d+(?:[-.－]\d+)*(?:[.：:\s]|$)", t, re.I):
             return "table"
         if re.match(r"^(图|"+FIG_LABEL+r"\s+)[A-Z]?\s*\d+(?:[-.－]\d+)*(?:[.：:\s]|$)", t, re.I):

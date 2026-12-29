@@ -104,6 +104,53 @@ def field(name, cached, exemplar=None):
         for r in holder:r.insert(0,copy.deepcopy(find(exemplar,'rPr')))
     return list(holder)
 
+def _pieces(chunk,a,b):
+    offset=0
+    for r in chunk:
+        end=offset+len(raw(r))
+        if a<end and offset<b:
+            yield max(a,offset)-a,min(b,end)-a,r
+        offset=end
+        if end>=b:break
+
+
+def _same_style(pieces):
+    def style(r):
+        prop=find(r,'rPr')
+        return E.tostring(prop,with_tail=False) if prop is not None and len(prop) else b''
+    return len({style(r) for _,_,r in pieces})<=1
+
+
+def exemplars(chunk,m):
+    """Keep each component's formatting. Refuse internally mixed SEQ digits."""
+    if not chunk or not m:return None
+    if 'chapter' in m.groupdict() and m['chapter']:
+        spans=(m.span('chapter'),(m.end('chapter'),m.start('seq')),m.span('seq'))
+    else:
+        spans=(m.span(2),)*3
+    picks=[]
+    for a,b in spans:
+        pieces=list(_pieces(chunk,a,b))
+        if not pieces or not _same_style(pieces):return None
+        picks.append(pieces[0][2])
+    return picks
+
+
+def _reference(chunk,a,b,bookmark,value):
+    pieces=list(_pieces(chunk,a,b))
+    first=pieces[0][2]
+    code='REF '+bookmark+r' \h'
+    if _same_style(pieces):
+        return field(code,value,first)
+    if len(value)!=b-a:return None
+    # A single result can contain several runs. Preserve their boundaries
+    # when the length is stable and ask Word to retain direct formatting.
+    nodes=field(code+r' \* MERGEFORMAT',value,first)
+    idx=next(i for i,r in enumerate(nodes) if r.find(W+'t') is not None)
+    nodes[idx:idx+1]=[literal(value[lo:hi],r) for lo,hi,r in pieces]
+    return nodes
+
+
 def list_info(p,styles):
     from ..styles import resolve_numbering
     def chain():
@@ -133,6 +180,7 @@ class Sequence:
         self.bm_id=1+max([int(b.get(W+'id')) for b in root.iter(W+'bookmarkStart')
                           if b.get(W+'id','').isdecimal()]+[0])
         self.names={b.get(W+'name','').lower() for b in root.iter(W+'bookmarkStart')}
+        self.previous=frozenset(self.names)
         self.chapter=0
         self.active=self.dynamic=False
         self.counts=Counter()
@@ -173,7 +221,8 @@ class Sequence:
                 issue(emit,module+'.fixed_chapter',index,p,self.chapter,'check chapter prefix',
                       '待复核','章号前缀为固定数字。移动或增删章节后请核对前缀、章内序号和正文引用。')
 
-    def number(self,kind,i,example=None):
+    def number(self,kind,i,example=None,*,segments=None):
+        prefix,dash,counter=segments or (example,example,example)
         alias='Th'+kind
         name=alias+str(i)
         while name.lower() in self.names:name+='x'
@@ -183,12 +232,12 @@ class Sequence:
         # Writer 24.2 imports STYLEREF \s as heading text and ignores SEQ \s 1
         # for restarts. Numeric STYLEREF and chapter-local counters work in both.
         if self.dynamic and not self.fixed:
-            elems+=field(r'STYLEREF 1 \n \t \* ARABIC',self.chapter,example)
+            elems+=field(r'STYLEREF 1 \n \t \* ARABIC',self.chapter,prefix)
         else:
-            elems.append(literal(str(self.chapter),example))
+            elems.append(literal(str(self.chapter),prefix))
         command='SEQ '+alias+'C'+str(self.chapter)+r' \* ARABIC'
-        elems.append(literal(self.separator,example))
-        elems+=field(command,self.counts[kind],example)
+        elems.append(literal(self.separator,dash))
+        elems+=field(command,self.counts[kind],counter)
         elems.append(new('bookmarkEnd',id=ident))
         return name,elems
 
@@ -208,11 +257,13 @@ def spanning_fields(root):
     return protected
 
 
-def bind_refs(rows,options,emit,pattern,kind_for_match,targets,old_numbers,code,context_check=None):
+def bind_refs(rows,options,emit,pattern,kind_for_match,targets,old_numbers,code,context_check=None,*,previous=()):
     """Only label the numeric span, so punctuation and the source wording survive."""
+    from ..number_labels import unbound_groups
     explicit=options.get('targets',{})
     if not isinstance(explicit,dict):raise ValueError('targets 应为按段落和提及定位的对象')
     used=set()
+    kinds=('Table','Fig') if code=='captions' else ('Eq',)
     protected=spanning_fields(rows[0][1].getroottree().getroot()) if rows else set()
     for i,p,role,_ in rows:
         if role not in ('body','inline','source','zh','en'):continue
@@ -228,12 +279,25 @@ def bind_refs(rows,options,emit,pattern,kind_for_match,targets,old_numbers,code,
             offsets[r]=cursor
             cursor+=len(raw(r))
         full=raw(p)
+        groups=list(unbound_groups(p,full,kinds))
+        grouped={span for group in groups for span in group}
+        if groups:
+            issue(emit,code+'.ambiguous',i,p,len(groups),'matching REF targets',
+                  '待复核','并列或范围编号无法逐个确认，已保留原文')
+        # A bookmark, hyperlink or other protected element may start a new
+        # editable run in the middle of an ordinary word. Validate the number
+        # against the entire paragraph before replacing a local match.
+        complete={m.span('number') for m in pattern.finditer(full)}
         for chunk in original:
             text=''.join(map(raw,chunk)); spans=[]
             for m in pattern.finditer(text):
                 kind=kind_for_match(m)
                 a,b=m.span('number'); mark=m.group()
                 selected=str(i)+':'+mark
+                base=offsets[chunk[0]]
+                if (base+a,base+b) in grouped:
+                    if selected in explicit:used.add(selected)
+                    continue
                 if context_check:
                     begin=offsets[chunk[0]]+m.start();end=begin+len(mark)
                     why=context_check(full[:begin],full[end:],mark,selected in explicit)
@@ -242,7 +306,9 @@ def bind_refs(rows,options,emit,pattern,kind_for_match,targets,old_numbers,code,
                         issue(emit,code+'.ambiguous',i,p,full[max(0,begin-9):end+9],
                               '明确的图表引用','待复核',why+'，已保留原文')
                         continue
-                old=(kind,int(m['chapter']),int(m['seq']))
+                if (base+a,base+b) not in complete:
+                    continue
+                old=(kind,int(m['chapter']) if m['chapter'] else None,int(m['seq']))
                 candidates=old_numbers.get(old,[])
                 pid=explicit.get(selected)
                 if selected in explicit:
@@ -261,11 +327,16 @@ def bind_refs(rows,options,emit,pattern,kind_for_match,targets,old_numbers,code,
                           '已匹配手打题注，章节未确认，保留原文',anchor=mark)
                     continue
                 if options.get('apply') is True and bookmark:
-                    pos=0
-                    for r in chunk:
-                        pos+=len(raw(r))
-                        if pos>a:break
-                    spans.append((a,b,field('REF '+bookmark+r' \h',new_no,r)))
+                    if bookmark.lower() in previous and selected not in explicit:
+                        issue(emit,code+'.ref',i,p,mark,'confirm target','待复核',
+                              '目标已有编号域，旧号可能已重排。核对后用 targets 明确指定。')
+                        continue
+                    replacements=_reference(chunk,a,b,bookmark,new_no)
+                    if not replacements:
+                        issue(emit,code+'.ambiguous',i,p,mark,'preserve emphasis','待复核',
+                              '编号内格式不同且长度变化，保留原文。')
+                        continue
+                    spans.append((a,b,replacements))
                     issue(emit,code+'.ref',i,p,mark,new_no,'已修复','转为原生引用，目标原段 '+str(pid),new_no)
                 else:
                     issue(emit,code+'.ref',i,p,mark,'原生引用 '+new_no,'待复核',

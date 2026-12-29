@@ -136,10 +136,31 @@ def render(path,result,en):
     totals=Counter(x["status"] for x in data)
     buttons=''.join(f'<button type="button" data-filter="{esc(k)}">{esc(k)} <strong>{totals[k]}</strong></button>'
                     for k in order if totals[k])
-    metadata=''.join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k,v in result["meta"].items())
+    heading="Native module summary" if en else "专项执行摘要"
+    info=result["meta"].get(heading,{})
+    panel=""
+    if any(item["mode"]!="not_selected" for item in info.values()):
+        titles=(("Module","Mode","Changes","Passed","Unresolved","N/A") if en else
+                ("专项","调用方式","修改","通过","需处理","未适用"))
+        modes={"write_requested":("请求写入","Write requested"),"check_only":("只检查","Check only"),
+               "not_selected":("未选择","Not selected")}
+        headers="".join("<th>"+label+"</th>" for label in titles)
+        rows=[]
+        for name,item in info.items():
+            cells=[modules.get(name,name),modes[item["mode"]][int(en)],
+                   *(item[k] for k in ("changes","passed","unresolved","not_applicable"))]
+            rows.append("<tr>"+"".join("<td>"+esc(v)+"</td>" for v in cells)+"</tr>")
+        panel=(f"<h2>{heading}</h2><section><table><thead><tr>{headers}</tr></thead>"
+               +"<tbody>"+"".join(rows)+"</tbody></table></section>")
+    metadata=''.join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k,v in result["meta"].items() if k!=heading)
     messages = report_en.WARNINGS if en else WARNINGS
     warnings = "".join(f'<p><strong>{esc(k)}</strong> · {esc(messages[k])}</p>'
                        for k in result.get("warning_codes",()))
+    if (result["meta"].get("Task" if en else "任务")=="finish" and
+            result["verdict"]!=(report_en.VERDICT["范围内通过"] if en else "范围内通过")):
+        draft=("DRAFT · Resolve the outstanding checks before distribution." if en else
+               "仅供复核 · 存在未通过或未核实的项目，请勿作为终稿交付。")
+        warnings='<p><strong>'+draft+'</strong></p>'+warnings
     if warnings:
         info = result.get("coverage",{})
         keys = info.get("unverified",[])
@@ -179,13 +200,14 @@ def render(path,result,en):
     </style>""" + f"""
     <header><h1>{title}</h1><b>{esc(result["verdict"])}</b><a href="{other}">{label}</a></header>
     {warnings}<dl>{metadata}</dl><p>{note}</p>
+    {panel}
     {coverage_panel(result.get("coverage"),en)}
     <nav><button type="button" class="active" data-filter="">{all_rows}</button>{buttons}
     <input type="search" placeholder="{search}" aria-label="{search}"></nav>
     <section><table><thead><tr>{''.join('<th>'+v+'</th>' for v in cols)}</tr></thead>
     <tbody>{''.join(map(html_row,data))}</tbody></table></section>""" + """
     <script>
-    const buttons=document.querySelectorAll('button'), input=document.querySelector('input'), rows=document.querySelectorAll('tbody tr')
+    const buttons=document.querySelectorAll('button'), input=document.querySelector('input'), rows=document.querySelectorAll('tbody tr[data-s]')
     let tag=''
     function filter(){const query=input.value.trim().toLowerCase()
     for(const r of rows)r.hidden=(tag!==''&&tag!==r.dataset.s)||!r.textContent.toLowerCase().includes(query)}

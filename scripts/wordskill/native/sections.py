@@ -100,7 +100,8 @@ def story(kind,text,auto=False):
         f.field(p,'PAGE','1')
     elif auto:
         f.field(p,r'STYLEREF 1 \n','')
-        ET.SubElement(ET.SubElement(p,W+'r'),W+'t',{'{http://www.w3.org/XML/1998/namespace}space':'preserve'}).text=' '
+        if not text.startswith((': ','. ')):
+            ET.SubElement(ET.SubElement(p,W+'r'),W+'t',{'{http://www.w3.org/XML/1998/namespace}space':'preserve'}).text=' '
         f.field(p,'STYLEREF 1',text)
     elif text:
         ET.SubElement(ET.SubElement(p,W+'r'),W+'t').text=text

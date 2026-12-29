@@ -39,6 +39,8 @@ def seal(folder,renderer,result,source_digest):
             'Read report.en.html and inspect the pages. Unresolved findings mean this is a draft.\n'
             'Prefer PDF on mobile. For DOCX use print layout with reflow off. Phones and WPS were not tested.\n'
             'Regenerate the proof after edits. Keep reports and manuscripts private.\n')
+    if state=="draft_review_required":
+        note="仅供复核，勿当作终稿交付 / DRAFT — review before distribution\n"+note
     (folder/"delivery.txt").write_text(note,encoding="utf-8",newline="\n")
     manifest = dict(schema=SCHEMA,version=__version__,renderer=renderer,platform=platform.system(),
                     source_sha256=source_digest,files=_hashes(folder),status=state,
@@ -83,9 +85,26 @@ def _read(folder):
     return m,page,env
 
 
+def _alerts(folder,digest):
+    """Rerun the local reference check even on a pair from a previous release."""
+    from .package import read_package
+    from .roles import classify
+    from .styles import Styles
+    from .quality import references
+    parts,root,found=read_package(Path(folder)/"formatted.docx")
+    if found!=digest:
+        raise ValueError("DOCX changed during reference check.")
+    return sorted({item["code"] for item in references(root,classify(root,Styles(parts))[0])})
+
+
 def verify(folder):
     m,_,env = _read(folder)
-    return dict(verdict=m["verdict"],delivery=m["status"],integrity="verified",
+    alerts=_alerts(folder,m["files"]["formatted.docx"])
+    verdict=m["verdict"]
+    if alerts and verdict in ("范围内通过","证据不足"):
+        verdict="需复核"
+    return dict(verdict=verdict,delivery=_state(verdict),integrity="verified",
+                recorded_verdict=m["verdict"],reference_alerts=alerts,rendered_again=False,
                 renderer=m["renderer"],pages=env["pdf"]["pages"])
 
 
@@ -128,7 +147,11 @@ def compare(args):
     states = {m["renderer"]:m["status"] for m in (left,right)}
     finding("inputs","通过" if set(states.values())=={"checked_in_scope"} else "待复核",states,
             "checked_in_scope","任一环境的校样有待处理项目时，先复核原报告。")
-    comparison = {}
+    alerts=_alerts(args.source,doc)
+    comparison = dict(reference_alerts=alerts)
+    if alerts:
+        finding("references","待复核",alerts,"matching REF targets",
+                "同稿仍有未绑定的引用或疑似正文误编号。请回到原稿确认。")
     first,second = _series(a),_series(b)
     for key in first:
         p,q = first[key],second[key]
@@ -138,7 +161,11 @@ def compare(args):
                   for k in fields}
         comparison[key] = dict(counts=[len(p),len(q)],different=diffs,different_by_field=by_field)
         if p or q:
-            incomplete=key=="native_numbers" and any(r.get("status")!="verified" for r in (*p,*q))
+            incomplete=(key in ("native_numbers","toc") and any(r.get("status")!="verified" for r in (*p,*q)))
+            if key=="toc":
+                incomplete=incomplete or bool(_labels(p,q)["unverified"])
+            elif key=="native_numbers":
+                incomplete=incomplete or bool(alerts)
             finding(key,"待复核" if diffs or incomplete else "通过",
                     dict(counts=comparison[key]["counts"],different=len(diffs),
                          by_field={k:len(v) for k,v in by_field.items() if v}),
@@ -155,8 +182,19 @@ def compare(args):
                         "matching verified target labels",
                         "单独核对正文印刷页码。物理位置变化可能不影响页码。完整差异和未核验序号见 comparison.json。")
     fonts = [sorted(set(v["pdf"]["embedded"]+v["pdf"]["unembedded"])) for v in (x,y)]
-    finding("fonts","通过" if fonts[0]==fonts[1] else "待复核",fonts,"same",
-            "对比两份 PDF 中实际读取的字体名，复核别名、替代字体及部分字形。")
+    from .portability import family
+    font_review={}
+    for v,names in zip((x,y),fonts):
+        font_review[v["renderer"]]=dict(families=sorted({family(s) for s in names}),
+            absent=v["absent_families"],unembedded=v["pdf"]["unembedded"],
+            unresolved=v["docx"]["unresolved"],unknown_pages=v["pdf"]["unknown_pages"])
+    comparison["font_review"]=font_review
+    risk=fonts[0]!=fonts[1] or any(not r["families"] or r["absent"] or r["unembedded"]
+                                  or r["unknown_pages"] or r["unresolved"] for r in font_review.values())
+    finding("fonts","待复核" if risk else "通过",font_review,"same confirmed fonts",
+            "逐端检查缺失、未嵌入和未解析字体。字体名相同也需留意替换和局部字形。")
+    comparison["layout_review_pages"]=[c["page"] for c in checks
+        if c["code"]=="COMP.page" and c["status"]!="通过"]
     counts = [x["pdf"]["pages"],y["pdf"]["pages"]]
     finding("pages","通过" if counts[0]==counts[1] else "不符合",counts,"same",
             "分页差异会影响页码和目录，请以交付环境为准。")

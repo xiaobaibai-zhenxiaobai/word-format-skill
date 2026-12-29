@@ -70,7 +70,11 @@ class NativeNumbers(unittest.TestCase):
         self.plan['captions']['fixed_chapters']={'1':1}
         self.plan['equations']['fixed_chapters']={'1':1,'8':2}
         parts,root=self.apply()
-        self.assertIn(b'Chapter %1:',parts['word/numbering.xml'])
+        # One chapter still uses dynamic labels, so the list must exclude
+        # punctuation for all chapters. Both visible titles keep the colon.
+        self.assertNotIn(b'Chapter %1:',parts['word/numbering.xml'])
+        self.assertIn(b'Chapter %1"',parts['word/numbering.xml'])
+        self.assertEqual([raw(p) for p in root.iter(W+'p') if 'Title' in raw(p)],[': Title',': Title'])
         cmds=[x.text.strip()for x in root.iter(W+'instrText')]
         self.assertEqual(len([c for c in cmds if c.startswith('STYLEREF')]),2)
         self.assertEqual(len([c for c in cmds if c.startswith('REF ')]),8)

@@ -229,6 +229,73 @@ class Pairs(TestCase):
         self.assertTrue(any(c["code"]=="PAIR.pages" and c["status"]=="Mismatch"
                             for c in read(out/"report.en.json")["checks"]))
 
+    def test_two_identical_missing_fonts_do_not_count_as_font_success(self):
+        self.doc.styles["Normal"].font.name="Example Missing Font"
+        self.doc.save(self.src)
+        a,_=self.make("word")
+        b,_=self.make("writer","libreoffice")
+        out=self.home/"compare"
+        self.call("compat",a,b,"--out",out)
+        data=read(out/"comparison.json")
+        for engine in ("word","libreoffice"):
+            self.assertIn("Example Missing Font",data["font_review"][engine]["absent"])
+        codes={c["code"]:c["status"] for c in read(out/"report.json")["checks"]}
+        self.assertEqual(codes["PAIR.fonts"],"待复核")
+        self.assertNotIn("See report.json",str(read(out/"report.en.json")))
+
+    def test_toc_same_unverified_rows_are_never_green(self):
+        a,_=self.make("word")
+        b,_=self.make("writer","libreoffice")
+        out=self.home/"compare"
+        with patch.object(pairs,"_series",return_value={"toc":[dict(index=1,status="unverified")]}):
+            self.call("compat",a,b,"--out",out)
+        codes={c["code"]:c["status"] for c in read(out/"report.json")["checks"]}
+        self.assertEqual(codes["PAIR.toc"],"待复核")
+
+    def test_html_draft_status_both_languages(self):
+        out,_=self.make()
+        for name,label in (("report.html","仅供复核"),("report.en.html","DRAFT")):
+            self.assertIn(label,(out/name).read_text("utf8").split("<dl>")[0])
+
+    def test_expected_pdf_font_is_checked_during_delivery(self):
+        def render(source,path,delivery,**kwargs):
+            write_pdf(path,[sample("local-PDF-text")])
+            delivery.update(toc_lines=[],positions=[],tables=[])
+            return [report.record("visual-qa","WORD.reopen","test","通过",1,1)]
+        out=self.home/"checked"
+        with patch("wordskill.proof.render_word",render),patch("wordskill.pairs.platform.system",return_value="Windows"):
+            self.call("finish",self.src,"--render","--trusted","--deliver","--out",out,
+                      "--expect-font","Helvetica","--expect-font","NotInstalled")
+        self.assertEqual([r["status"] for r in read(out/"report.json")["checks"] if r["code"]=="VIS.font"],
+                         ["通过","待复核"])
+        with self.assertRaises(ValueError):
+            self.call("finish",self.src,"--expect-font","Helvetica","--out",self.home/"bad")
+
+    def test_recheck_pair_separates_reference_risk_from_file_hashes(self):
+        from wordskill.native.field_utils import field,new
+        self.doc.add_paragraph("See Table 9.")
+        p=self.doc.add_paragraph("Table ")
+        p._p.append(new("bookmarkStart",name="ThTable3",id=7))
+        p.add_run("1-")
+        p._p.extend(field("SEQ ThTableC1","1"))
+        p._p.append(new("bookmarkEnd",id=7))
+        p.add_run(" Values")
+        self.doc.add_table(2,1)
+        self.doc.save(self.src)
+        with patch("wordskill.quality.references",return_value=[]):
+            a,_=self.make("old")
+            b,_=self.make("old2","libreoffice")
+        old=digest(a/"delivery.json")
+        result=self.call("verify-pair",a)
+        self.assertEqual(result["integrity"],"verified")
+        self.assertIn("QA.unbound_references",result["reference_alerts"])
+        self.assertEqual(result["delivery"],"draft_review_required")
+        self.assertEqual(old,digest(a/"delivery.json"))
+        out=self.home/"compare"
+        self.call("compat",a,b,"--out",out)
+        codes={c["code"]:c["status"] for c in read(out/"report.json")["checks"]}
+        self.assertEqual(codes["PAIR.references"],"待复核")
+
     def test_font_aliases_are_not_substring_matches(self):
         for a,b in (("宋体","ABCDEF+SimSun"),("Microsoft YaHei","微软雅黑"),("Arial","Arial-BoldMT"),
                     ("Times New Roman","TimesNewRomanPS-ItalicMT"),("SimHei","黑体")):
@@ -272,6 +339,28 @@ class Pairs(TestCase):
             self.assertEqual(result["absent_families"],missing)
             row=next(c for c in checks if c["code"]=="PORT.families")
             self.assertEqual(row["status"],"待复核" if missing else "通过")
+
+    def test_writer_table_defaults_need_a_separate_resave_check(self):
+        from wordskill.package import read_package
+        t=self.doc.add_table(2,2)
+        mar=OxmlElement("w:tblCellMar")
+        node=OxmlElement("w:left")
+        node.set(qn("w:type"),"dxa")
+        node.set(qn("w:w"),"100")
+        mar.append(node)
+        t._tbl.tblPr.append(mar)
+        self.doc.save(self.src)
+        parts,root,_=read_package(self.src)
+        for renderer in ("word","libreoffice"):
+            checks=[]
+            with patch.object(portability,"_pdf_fonts",return_value=dict(
+                    pages=1,east_asian_pages=0,embedded=["Helvetica"],unembedded=[],unknown_pages=[])):
+                data=portability.inspect(parts,root,None,renderer,checks)
+            if renderer=="libreoffice":
+                self.assertEqual(data["table_defaults_requiring_resave_review"],[1])
+                self.assertEqual([e["status"] for e in checks if e["code"]=="PORT.table_defaults"],["待复核"])
+            else:
+                self.assertNotIn("table_defaults_requiring_resave_review",data)
 
     def test_writer_non_top_section_needs_visual_check_even_with_matching_page_count(self):
         from wordskill.package import read_package

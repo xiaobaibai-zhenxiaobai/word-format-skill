@@ -11,7 +11,7 @@ import shutil
 import os
 
 
-def environment():
+def environment(uno_python=None):
     """Check real imports, including native extensions, without launching office applications."""
     packages = {}
     for module in ("lxml.etree","docx","PIL.Image","numpy","pypdfium2","latex2mathml.converter"):
@@ -40,7 +40,9 @@ def environment():
             pass
     powershell = (sys.platform=="win32" and bool(os.environ.get("SystemRoot")) and
                   (Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe").is_file())
-    return dict(platform=platform.system(),python=platform.python_version(),packages=packages,
+    from wordskill.uno_probe import locate
+    bridge,_,_=locate(uno_python)
+    return dict(uno_bridge=bridge,platform=platform.system(),python=platform.python_version(),packages=packages,
                 core=core,examples=core and packages["docx"],math_portable=core,office_xsl=sheet,
                 libreoffice_math=math_component,
                 linux_writer_on_path=sys.platform.startswith("linux") and bool(shutil.which("soffice") or shutil.which("libreoffice")),
@@ -48,14 +50,17 @@ def environment():
                 word_registered=registered,windows_powershell=powershell,
                 hints=["Use a virtual environment and requirements-full.txt for examples and PDF checks.",
                        "LibreOffice may omit equations without Math. Verify the exported PDF with examples/math_probe.py.",
-                       "Linux finish --renderer libreoffice requires Writer and Python UNO. PATH detection does not test the UNO bridge.",
+                       "Linux: --check-env --uno-python /absolute/path/to/python tests the UNO import. The document renderer is tested separately.",
                        "Use --math-engine portable for basic MathML. Word rendering requires desktop Word on Windows."])
 
 
-if __name__=="__main__" and sys.argv[1:]==["--check-env"]:
-    info=environment()
+if __name__=="__main__" and sys.argv[1:2]==["--check-env"]:
+    probe=argparse.ArgumentParser(prog="main.py --check-env",allow_abbrev=False)
+    probe.add_argument("--uno-python",type=Path,help="Explicit, trusted Linux Python with UNO")
+    requested=probe.parse_args(sys.argv[2:]).uno_python
+    info=environment(requested)
     print(json.dumps(info,indent=2))
-    sys.exit(0 if info["core"] else 1)
+    sys.exit(0 if info["core"] and (not requested or info["uno_bridge"]=="available") else 1)
 
 from lxml import etree as ET
 
@@ -82,7 +87,7 @@ class CommandParser(argparse.ArgumentParser):
 def parser(batch=False):
     cli = CommandParser(allow_abbrev=False,description="学习、保存、复用和验证本地 Word 模板")
     cli.add_argument("--version",action="version",version=__version__)
-    cli.add_argument("--check-env",action="store_true",help="单独运行，检查 Python、PDF、Office 可用条件")
+    cli.add_argument("--check-env",action="store_true",help="检查 Python、PDF、Office，可加 --uno-python 绝对路径测试 UNO")
     cli.add_argument("--batch",action="store_true",help="命令前指定。JSON 诊断，严格检查未通过返回 3")
     commands = cli.add_subparsers(dest="command",required=True)
 
@@ -99,7 +104,11 @@ def parser(batch=False):
     sub("capabilities","列出样式、页面、只读与提示项 / Property catalog",source=False,out=False)
 
     p=sub("finish","独立检查目录、插图与来源 / Delivery checks and opt-in repairs",strict=True)
+    p.add_argument("--expect-font",action="append",default=[],metavar="NAME",
+                   help="随校样核验 PDF BaseFont 名称，可重复指定 / Check PDF font names with --render")
+    p.add_argument("--prior-report",type=Path,help="关联同一副本的上一步 report.json / Carry unresolved findings for this DOCX")
     p.add_argument("--deliver",action="store_true",help="出具配套 DOCX、PDF、兼容性记录及清单，需 --render --trusted")
+    p.add_argument("--fit-images",action="store_true",help="仅等比缩小超版心的独立行内图片 / Shrink oversized standalone images")
     p.add_argument("--fix-images",action="store_true",help="将过矮的独立图片段固定行距改为最小值")
     p.add_argument("--align-toc",action="store_true",help="统一简单目录的页码制表位")
     p.add_argument("--toc-right-cm",type=float,help="指定目录右端位置，单位 cm")
@@ -144,7 +153,7 @@ def parser(batch=False):
     for command,desc in (("audit","只读检查并生成报告"),("apply","套用到新副本并重读复核")):
         p = sub(command,desc,strict=True)
         mapping(p)
-        p.add_argument("--profile",type=Path,help="模板版本目录或 profile.json")
+        p.add_argument("--profile",type=Path,help="learn 或 revise 生成的模板版本目录或 profile.json / Use the learned version, not the library root")
         p.add_argument("--focus",type=Path,help="只处理绑定本稿的具名选区，支持 --only / Bound focus-map.json")
         p.add_argument("--native",type=Path,help="本稿的专项 JSON，按专项替换存档配置")
         p.add_argument("--require-bound-plan",action="store_true",help="只接受与当前文档摘要匹配的专项计划")
@@ -232,12 +241,15 @@ def template(args):
                 storage.dump(out/"samples.json",dict(source_sha256=digest,roles={}))
                 storage.dump(out/"inspection.json",view)
                 storage.dump(out/"map.json",dict(source_sha256=digest,paragraphs={},styles={}))
-                from wordskill.roles import outline_candidates
-                hints=outline_candidates([p for _,p,_,_ in rows],styles) if not args.map else {}
-                if hints and any(rows[int(i)-1][2]=="skip" for i in hints):
-                    storage.dump(out/"suggested-map.json",dict(source_sha256=digest,paragraphs=hints,styles={}))
+                from wordskill.guidance import prepare
+                advice,suggestion=prepare(view,rows,styles,suggest=not args.map)
+                storage.dump(out/"guidance.json",advice)
+                if suggestion:
+                    storage.dump(out/"suggested-map.json",suggestion)
             return dict(folder=str(args.out),paragraphs=len(view["paragraphs"]),sections=len(view["sections"]),
-                        tables=len(view["tables"]),needs_mapping=len(view["review"]),read_only=view["read_only"])
+                        tables=len(view["tables"]),needs_mapping=len(view["review"]),read_only=view["read_only"],
+                        warnings=advice["warnings"],body_samples=len(advice["body_samples"]),
+                        suggested_headings=len(suggestion["paragraphs"]) if suggestion else 0)
         selection = storage.load_json(args.samples) if args.samples else None
         if args.samples and selection is None:
             raise ValueError("--samples 需要对象")
@@ -266,7 +278,8 @@ def template(args):
     path = storage.bundle_dir(args.library,args.name,args.version)
     storage.save(path,p,ev)
     return dict(profile=str(path/"profile.json"),roles=list(p["roles"]),focus=list(p.get("focus",{})),conflicts=len(p["conflicts"]),
-                needs_mapping=len(p["review"]),sections=len(p["pages"]))
+                needs_mapping=len(p["review"]),sections=len(p["pages"]),
+                warnings=[] if p.get("focus") or p["roles"].get("body") else ["body_rules_missing"])
 
 
 def slots(args):
@@ -343,7 +356,13 @@ def run(args):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     batch = bool(argv and argv[0]=="--batch")
-    args = parser(batch).parse_args(argv)
+    cli=parser(batch)
+    command=argv[int(batch):]
+    if command[:1] in (["apply"],["audit"]) and any(
+            s.split("=",1)[0] in ("--library","--rules") for s in command[1:]):
+        cli.error("请先用 learn 或 revise 保存模板版本，再用 --profile 指向该版本。"
+                  " Use learn or revise with --library and --rules, then pass the saved version via --profile.")
+    args = cli.parse_args(argv)
     try:
         result = run(args)
     except (OSError,ValueError,RuntimeError,KeyError,TypeError,ET.LxmlError,OverflowError) as exc:

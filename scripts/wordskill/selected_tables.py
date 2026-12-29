@@ -37,21 +37,27 @@ def _regular(t):
                            all(len(c.findall(W+"tcPr"))<=1 for c in row.findall(W+"tc")) for row in rows)
 
 
-def _edges(pr,tag):
+def _edges(pr,tag,*,logical=False):
     if pr is None or not pr.findall(W+tag):
         return {}
     parents = pr.findall(W+tag)
     if len(parents)!=1 or parents[0].attrib:
         return None
+    # Writer can serialize all four edges using start/end. Do not merge
+    # partial or competing representations, even for a read-only check.
+    aliases={}
+    if logical and {n.tag for n in parents[0]}=={W+s for s in ("top","start","bottom","end")}:
+        aliases={W+"start":W+"left",W+"end":W+"right"}
     result = {}
     for node in parents[0]:
-        if (node.tag not in {W+s for s in SIDES} or node.tag in result or len(node)
+        name=aliases.get(node.tag,node.tag)
+        if (name not in {W+s for s in SIDES} or name in result or len(node)
                 or set(node.attrib)!={W+"type",W+"w"} or node.get(W+"type")!="dxa"):
             return None
         val = node.get(W+"w","")
         if not val.isascii() or not val.isdecimal() or len(val)>8 or int(val)>31680:
             return None
-        result[node.tag] = int(val)/20
+        result[name] = int(val)/20
     return result
 
 
@@ -77,7 +83,7 @@ def _flags(rows):
         yield key,value,direct,reason
 
 
-def inspect(styles,t,target,rule):
+def inspect(styles,t,target,rule,*,logical=False):
     cell = "row" in target
     keys = set(CELL) if cell else TABLE.keys() | FLAGS.keys()
     if not _regular(t):
@@ -92,7 +98,10 @@ def inspect(styles,t,target,rule):
         return {},keys,{},None
     conditional = {c.tag for _,sty in chain for n in sty.findall(W+"tblStylePr") for c in n.iter()}
     values,blocked,origins = {},set(),{}
-    margins = _edges(tp,"tblCellMar")
+    if logical:
+        logical=all(next(n.iter(W+"bidi",W+"rtl",W+"textDirection"),None) is None
+                    for n in [t]+[s for _,s in chain])
+    margins = _edges(tp,"tblCellMar",logical=logical)
     if margins is None or {W+"tcMar",W+"tblCellMar"} & conditional:
         blocked.update(CELL if cell else TABLE)
     if cell:
@@ -102,7 +111,7 @@ def inspect(styles,t,target,rule):
         if target["cell"]>len(cells):
             raise ValueError("单元格列号越界 / Cell out of range")
         owner = cells[target["cell"]-1]
-        edges = _edges(owner.find(W+"tcPr"),"tcMar")
+        edges = _edges(owner.find(W+"tcPr"),"tcMar",logical=logical)
         if edges is None:
             blocked.update(CELL)
         for key,side in CELL.items():
@@ -124,6 +133,12 @@ def inspect(styles,t,target,rule):
                     or (key=="header_rows" and rule.get(key,0)>=len(rows))):
                 blocked.add(key)
             values[key],origins[key] = actual,["direct" if direct else "default"]
+    if logical:
+        box=owner.find(W+"tcPr/"+W+"tcMar" if cell else W+"tblPr/"+W+"tblCellMar")
+        if box is not None and box.find(W+"start") is not None:
+            for key in (CELL if cell else TABLE):
+                if key in values and key not in blocked:
+                    origins[key].append("start_end")
     return values,blocked,origins,owner
 
 

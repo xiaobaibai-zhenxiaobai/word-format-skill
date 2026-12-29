@@ -337,6 +337,62 @@ class Focus(TestCase):
         self.assertEqual(result["summary"],{"待复核":2})
         self.assertEqual(self.src.read_bytes(),(self.home/"mixed/formatted.docx").read_bytes())
 
+    def test_complete_directional_edges_can_be_audited_but_not_rewritten(self):
+        self.doc=make(True)
+        tbl=self.doc.tables[0]
+        for box in (tbl._tbl.tblPr.find(W+"tblCellMar"),
+                    tbl.cell(1,1)._tc.tcPr.find(W+"tcMar")):
+            box.find(W+"left").tag=W+"start"
+            box.find(W+"right").tag=W+"end"
+        tbl._tbl.tblPr.find(W+"tblCellMar/"+W+"start").set(W+"w","0")
+        self.refresh({key:TARGETS[key] for key in ("t","c")})
+        original=self.src.read_bytes()
+        result=self.use("read","--require-coverage","table_padding_left_pt,cell_padding_left_pt",command="audit")
+        self.assertEqual(result["summary"],{"通过":9,"不符合":1})
+        checks=read(self.home/"read/report.json")["checks"]
+        failed=[r for r in checks if r["status"]=="不符合"]
+        self.assertEqual(failed[0]["code"],"focus.table_padding_left_pt")
+        self.assertEqual(float(failed[0]["actual"]),0.0)
+        self.assertTrue(failed[0]["detail"])
+        self.assertEqual(self.src.read_bytes(),original)
+        self.assertEqual(self.use("protected")["summary"],{"通过":2,"待复核":8})
+        self.assertEqual((self.home/"protected/formatted.docx").read_bytes(),original)
+
+    def test_directional_edges_still_reject_bidi_mixing_and_partial_sets(self):
+        for n,kind in enumerate(("bidiVisual","bidi","mixed","pct","incomplete","duplicate","vertical")):
+            with self.subTest(kind=kind):
+                self.doc=make(True)
+                tbl=self.doc.tables[0]
+                box=tbl.cell(1,1)._tc.tcPr.find(W+"tcMar")
+                box.find(W+"left").tag=W+"start"
+                box.find(W+"right").tag=W+"end"
+                if kind=="bidiVisual":add(tbl._tbl.tblPr,"bidiVisual")
+                elif kind=="bidi":add(self.doc.sections[0]._sectPr,"bidi")
+                elif kind=="mixed":add(box,"left",type="dxa",w=240)
+                elif kind=="pct":box.find(W+"end").set(W+"type","pct")
+                elif kind=="incomplete":box.remove(box.find(W+"top"))
+                elif kind=="duplicate":add(box,"start",type="dxa",w=240)
+                else:add(self.doc.sections[0]._sectPr,"textDirection",val="tbRl")
+                self.refresh({"c":TARGETS["c"]})
+                self.assertEqual(self.use("edge"+str(n),command="audit")["summary"],{"待复核":4})
+
+    def test_explicit_horizontal_section_direction_is_read_only(self):
+        profile=self.revise({"page":{"page_vertical_align":"center"}})
+        for n,mode in enumerate(("lrTb","tbRl","lrTbV","bidi","duplicate","invalid")):
+            with self.subTest(mode=mode):
+                self.doc=make(True)
+                s=self.doc.sections[0]._sectPr
+                add(s,"vAlign",val="center")
+                d=add(s,"textDirection",val="lrTb" if mode in ("bidi","duplicate","invalid") else mode)
+                if mode=="bidi":add(s,"bidi")
+                if mode=="duplicate":add(s,"textDirection",val="lrTb")
+                if mode=="invalid":d.set(W+"id","1")
+                self.refresh({"page":{"section":1}})
+                result=self.use("audit"+str(n),command="audit",profile=profile)
+                self.assertEqual(result["summary"],{"通过":1} if mode=="lrTb" else {"待复核":1})
+                self.assertEqual(self.use("protected"+str(n),profile=profile)["summary"],{"待复核":1})
+                self.assertEqual(self.src.read_bytes(),(self.home/("protected"+str(n))/"formatted.docx").read_bytes())
+
     def test_bad_edges_and_non_rectangular_tables(self):
         for index,kind in enumerate(("merged","nested","start","duplicate","pct","bidiVisual","tblPrEx")):
             self.doc=make()

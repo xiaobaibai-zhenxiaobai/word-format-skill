@@ -1,5 +1,18 @@
 # 已知问题与排查 · Known issues
 
+## v0.1.1 · 复核范围 / Review scope
+
+- 题注和代码判断有语言、样式和上下文边界。先从 `inspect` 核实段落角色。重号、并列省略、跨保护区、复杂域和标题中的提及可能只提示或不能识别。正文的独立复查针对本工具编号书签和顶层段落，无法替代逐项检查表格、脚注、文本框和外部软件生成的域。
+- 既有列表、历史编号和旧域不会自动重建。对曾经误编号的文档，优先从改号前副本重新检查。`--prior-report` 要求报告的复查文件摘要与当前输入一致。没有报告时无法推断上一步的全部问题。
+- 模板候选只作建议。不自动创建缺失的正文规则。保护前置段落不意味着所有节的页边距、页眉或表格均被排除。`--layout` 和专项操作各自核对范围。覆盖项只读或未授权时保留差异并说明。
+- `--fit-images` 不自动处理表内、浮动、裁切、旋转、复杂分栏和混合段图片。`--fix-images` 只缓解符合条件的固定行距裁图。静态目录的页码证据无法证明域可刷新，页码重启和含糊的标题需目视确认。
+- 发现 `VIS.reference_wrap` 时查看断行和链接范围。出现 Word 启动失败且进程归属未确认时，先核对进程和可用资源，暂停批量重试。不要强行关闭用户正在使用的 Word。
+- UNO 可导入仅是环境条件。字体替换、自动空白页与 Writer 回存后的表格边距、行号、校对开关等需在目标软件检查。保留原 DOCX，在另一副本上做另存试验。按[选区规则](references/focus.md)重新定位，区分表格默认边距与已有单元格的实际边距。未验证手机、WPS 或 macOS 的实际显示。
+- Caption and code detection use limited context. Check ambiguous, grouped and protected references manually. Reference alerts cover supported generated bookmarks and top-level prose. Review other stories, external fields and nested objects separately. Start from a pre-edit copy when older numbering is unreliable.
+- Review both lines and the clickable area for `VIS.reference_wrap`. After a Word startup failure, check resources and any unconfirmed instance before resuming a batch. Leave user sessions untouched.
+- Mapping suggestions require review. Protecting paragraphs does not exclude page layout or other native operations. Keep the original report. A renamed copy needs a matching `--prior-report` to carry findings.
+- Image fitting is limited to simple inline pictures. Static page evidence cannot certify an editable index. Test a trusted document after the UNO probe. Verify fonts, pagination and Writer resaves on separate copies.
+
 ## v0.1.0 · 适用范围 / Limits
 
 - 旧版的章号域在 Writer 中可能显示成章标题，序号也可能跨章继续。已有域不会被自动覆盖。新建的自动章号遇到 `Chapter 1:` 这类带冒号标题时，Writer 24.2 仍可能多出冒号。检查 `QA.native_numbers`。需要跨软件保留此类标题时，参见[固定数字前缀](references/native.md)。改变章节或跨章移动图表后要重新核对。

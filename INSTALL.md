@@ -1,16 +1,10 @@
-# 安装和升级 · v0.1.0
+# 安装和升级 · v0.1.1
 
 [English](INSTALL.en.md) · [中文使用说明](README.md) · [已知问题](KNOWN_ISSUES.md)
 
-**[下载 v0.1.0 正式版 ZIP](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/word-format-skill-v0.1.0.zip)** · [同批 SHA-256](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/download/v0.1.0/SHA256SUMS.txt) · [正式发布页](https://github.com/xiaobaibai-zhenxiaobai/word-format-skill/releases/tag/v0.1.0)
+本说明用于**v0.1.1 本地候选包，尚未公开发布**。请将收到的 ZIP 与同批 `SHA256SUMS.txt` 放入新目录，不要混用旧版校验文件。安装后运行 `--version` 和 `--check-env`。参见[选区示例](references/focus.md)与[双文件交付](references/pairs.md)。
 
-使用带版本号的附件。请将 ZIP 和同批校验文件放进一个新目录。GitHub 自带的源代码归档有不同的摘要。验收包保留打包时的“尚未公开发布”说明。请以本页的版本与摘要为准。
-
-~~~text
-559b3e8d728bb7ce1ebf11ea3391cd077cbb877d2705c36b709e433819cc3842  word-format-skill-v0.1.0.zip
-~~~
-
-安装后在虚拟环境中运行 `python scripts/main.py --version`、`python scripts/main.py --check-env` 和 `python scripts/main.py capabilities`。版本应为 `0.1.0`，`parameter_counts.total` 为 65，并提供 `word_properties`。[选区示例](references/focus.md) · [双文件交付](references/pairs.md)
+早期本地试作包可能与本版同名。请保留原件并在独立目录验证同批摘要。安装后再运行 `python scripts/main.py capabilities`，核对 `parameter_counts.total` 为 65，且包含 `word_properties`。请使用虚拟环境中的 Python。
 
 ## 先选安装方式
 
@@ -23,12 +17,12 @@
 
 ## Windows PowerShell
 
-1. 将收到的 `word-format-skill-v0.1.0.zip` 和 `SHA256SUMS.txt` 放入一个新文件夹，在该文件夹打开 PowerShell。确认来源可信。校验值可识别传输损坏，不能单独证明发送者身份。
+1. 将收到的 `word-format-skill-v0.1.1.zip` 和 `SHA256SUMS.txt` 放入一个新文件夹，在该文件夹打开 PowerShell。确认来源可信。校验值可识别传输损坏，不能单独证明发送者身份。
 2. 先运行 `py -3.11 --version`。已装 Python 3.12 可以把下方的 `py -3.11` 换成 `py -3.12`。没有 py 启动器时先用 `python --version` 确认版本，再用 `python`。
 3. 按顺序执行，每步成功后再继续。如果已有源码目录，直接在含 `SKILL.md` 的目录从创建虚拟环境那行开始。
 
 ~~~powershell
-$zip = ".\word-format-skill-v0.1.0.zip"
+$zip = ".\word-format-skill-v0.1.1.zip"
 $expected = ((Get-Content -LiteralPath .\SHA256SUMS.txt -TotalCount 1) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw "ZIP checksum mismatch" }
 if (Test-Path -LiteralPath .\word-format-skill) { throw "Choose an empty folder" }
@@ -40,7 +34,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe scripts/main.py --version
 ~~~
 
-最后应看到 `No broken requirements found.` 和 `0.1.0`。不需要激活虚拟环境，也不需要修改系统执行策略。接着运行[中文合成示例](README.md)。初检有 11 处预设差异，处理后应显示“范围内通过”。只装核心依赖时可先用 `.\.venv\Scripts\python.exe scripts/main.py --help` 检查入口。
+最后应看到 `No broken requirements found.` 和 `0.1.1`。不需要激活虚拟环境，也不需要修改系统执行策略。接着运行[中文合成示例](README.md)。初检有 11 处预设差异，处理后应显示“范围内通过”。只装核心依赖时可先用 `.\.venv\Scripts\python.exe scripts/main.py --help` 检查入口。
 
 ## macOS 和 Linux
 
@@ -48,7 +42,7 @@ py -3.11 -m venv .venv
 
 ~~~sh
 python3 --version
-python3 -m zipfile -e word-format-skill-v0.1.0.zip .
+python3 -m zipfile -e word-format-skill-v0.1.1.zip .
 cd word-format-skill
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-full.txt
@@ -63,10 +57,13 @@ python3 -m venv .venv
 仅在本地可信稿件上启用。安装 LibreOffice Writer、配套的 Python UNO 桥和文档所需字体。Ubuntu 系统软件包常用 `libreoffice-writer` 和 `python3-uno`。使用数学公式时另查 Math 组件。先验证 `soffice --version` 和 `/usr/bin/python3 -c "import uno"`。若使用发行商自带的解释器，请将下面的路径改为可导入 uno 的实际路径。请先完成上述完整依赖安装。
 
 ~~~sh
+.venv/bin/python scripts/main.py --check-env --uno-python /usr/bin/python3
 .venv/bin/python scripts/main.py finish draft.docx --require-toc --renderer libreoffice --uno-python /usr/bin/python3 --render --trusted --strict --out linux-proof
 ~~~
 
 此例只检查已有目录。退出码 2 时请打开 `linux-proof/report.html`，核对 `proof.pdf` 和 `pagination.json`。[新建、更新及校验目录](references/delivery.md)。
+
+`--check-env` 退出 0 表示基础依赖可用。单看 `linux_writer_on_path` 不能确认渲染能力。`uno_bridge` 显示 `available` 才表示加载成功。显式指定的解释器不可用时退出 1。请使用 Writer 配套、来源可信、由你控制的 Python 绝对路径。常规虚拟环境可能无法导入系统 UNO。自检不会打开文档，仍须用可信样稿实际导出。若 Python 自身报缺少 `encodings`，先检查该解释器的标准库和环境变量，再重建虚拟环境。
 
 ## 在 Codex 中使用，可选
 

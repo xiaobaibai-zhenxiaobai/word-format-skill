@@ -1,5 +1,13 @@
 # Word 与 PDF 配套交付 · Paired delivery
 
+## 把上一步的风险带到校样 · Carry findings forward
+
+使用 `finish edited/formatted.docx --render --trusted --deliver --strict --out pair` 时，程序会自动检查旁边的 `report.json`。复制或改名后可加 `--prior-report edited/report.json`。要求报告中的复查摘要与当前输入一致。用户指定的报告不匹配时停止，自动发现的报告异常时保留复核。上一步存在不符合、待复核、未实测或覆盖限制，会产生 `QA.prior_review`。先修复并在同一范围重查，再重新出校样。若没有上一步报告，无法追溯全部限制。
+
+`verify-pair` 会重新校验文件摘要并检查支持的正文引用。`integrity: verified` 表示文件对应清单。查看 `recorded_verdict`、`reference_alerts` 和当前 `verdict`。不会重新打开排版软件。`QA.unbound_references` 表示未能确认正文引用联动，`QA.caption_role` 提示旧稿的说明句可能被当成题注。出现这些问题时，请从编号前的原稿核实。`compat` 的 `comparison.json` 另列 `font_review`、`layout_review_pages` 和 `reference_alerts`。两份校样即使缺同一字体也需核对。`PORT.table_defaults` 提醒检查 Writer 另存后的表级和单元格边距。
+
+Keep the previous report beside `formatted.docx`, or pass a matching `--prior-report` when using an identical copy under another name. Earlier failures remain blocking. No earlier report means the full history is unknown. `verify-pair` checks file integrity and reruns a limited reference check without opening an editor. Check the current verdict even if the recorded one passed. `compat` reports missing and unembedded fonts separately for each engine. Review the flagged pages even when page counts match.
+
 ## 在交付环境运行 · Render in the intended application
 
 ### 编号核验 · Chapter numbers

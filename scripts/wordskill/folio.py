@@ -33,7 +33,33 @@ def bind(state,parts,root,rows):
     styles=Styles(parts)
     heads=[clean(text(p)) for _,p,role,_ in rows
            if role not in ("toc","toc-title") and styles.level(p) in (1,2,3) and text(p)]
-    labels=[clean(line.rpartition("\t")[0]) for line in state.get("toc_lines",[])]
+    from . import toc
+    lines=state.get("toc_lines",[])
+    state["toc_origin"]="native" if lines else "none"
+    state.pop("static_lines",None)
+    # Static rows do not supply a Word index. Use them solely as expected
+    # labels for an independent PDF readback, never as refreshed field values.
+    if not lines and toc._field_state(root)==(0,False):
+        entries=toc.entry_paragraphs(root,rows)
+        if entries and all(a.getnext() is b for a,b in zip(entries,entries[1:])):
+            lines=[]
+            for p in entries:
+                raw=toc._entry_text(p)
+                title,tab,folio=raw.rpartition("\t")
+                if not tab:
+                    dotted=DOT.fullmatch(clean(raw))
+                    if not dotted:
+                        lines=[]
+                        break
+                    title,folio=dotted.groups()
+                if not title.strip() or not re.fullmatch(r"[0-9]{1,6}|[ivxlcdm]{1,10}",folio,re.I):
+                    lines=[]
+                    break
+                lines.append(title+"\t"+folio)
+            if lines:
+                state["toc_origin"]="static"
+                state["static_lines"]=lines
+    labels=[clean(line.rpartition("\t")[0]) for line in lines]
     # A missing, extra, reordered or generated heading makes a match ambiguous.
     state["targets"]=set(heads) if heads==labels else set()
     sections=list(root.iter(W+"sectPr"))
@@ -67,7 +93,7 @@ class Contents:
                     self.hits[line].append(n)
 
     def findings(self):
-        expected=[] if self.state is None else self.state.get("toc_lines",[])
+        expected=[] if self.state is None else (self.state.get("toc_lines") or self.state.get("static_lines",[]))
         if not self.title and not self.entries and not expected:
             return []
         location="目录"

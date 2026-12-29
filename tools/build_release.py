@@ -55,7 +55,10 @@ scripts/wordskill/folio.py
 scripts/wordskill/libreoffice.py
 scripts/wordskill/uno_worker.py
 scripts/wordskill/engine.py
+scripts/wordskill/guidance.py
+scripts/wordskill/uno_probe.py
 scripts/wordskill/focus.py
+scripts/wordskill/fitting.py
 scripts/wordskill/selected_tables.py
 scripts/wordskill/selected_options.py
 scripts/wordskill/selected_text.py
@@ -78,6 +81,7 @@ scripts/wordskill/pairs.py
 scripts/wordskill/portability.py
 scripts/wordskill/proof.py
 scripts/wordskill/render_word.ps1
+scripts/wordskill/quality.py
 scripts/wordskill/report.py
 scripts/wordskill/report_en.py
 scripts/wordskill/review.py
@@ -89,13 +93,17 @@ scripts/wordskill/stylevalues.py
 tests/test_boundaries.py
 tests/test_candidate.py
 tests/test_candidate_review.py
+tests/test_caption_safety.py
+tests/test_delivery_chain.py
 tests/test_coverage.py
 tests/test_delivery.py
 tests/test_final_review.py
 tests/test_finish.py
 tests/test_focus.py
+tests/test_guide_and_proof.py
 tests/test_extended.py
 tests/test_interop.py
+tests/test_layout_protection.py
 tests/test_inheritance.py
 tests/test_interactions.py
 tests/test_international.py
